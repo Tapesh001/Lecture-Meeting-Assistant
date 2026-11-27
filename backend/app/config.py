@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -17,3 +17,14 @@ class Settings(BaseSettings):
     fast_model: str = ""
     vision_model: str = ""
     tts_model: str = ""
+    max_upload_mb: int = Field(default=250, gt=0)
+    chunk_seconds: int = Field(default=600, gt=0)
+    overlap_seconds: int = Field(default=5, ge=0)
+    upload_dir: Path = PROJECT_ROOT / "uploads"
+
+    @model_validator(mode="after")
+    def validate_media_settings(self):
+        if self.overlap_seconds >= self.chunk_seconds:
+            raise ValueError("OVERLAP_SECONDS must be smaller than CHUNK_SECONDS.")
+        self.upload_dir = (PROJECT_ROOT / self.upload_dir).resolve()
+        return self

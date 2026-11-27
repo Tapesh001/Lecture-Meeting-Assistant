@@ -4,11 +4,30 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F0 — Setup**
+**Current milestone · F1 — Upload & Media Processing**
 
-Open the local homepage to check the FastAPI connection. Run the optional Gemini smoke test to check your own key and model access. Uploads begin in F1.
+Drop a lecture or meeting recording into the [local upload page](http://127.0.0.1:3000/new). Watch the transfer, then follow the processing job until the audio is ready. F1 runs entirely on your laptop.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Upload a recording
+
+1. Install ffmpeg and ffprobe, start both servers, then choose **Upload a recording** on the homepage.
+2. Drop one MP3, WAV, M4A, MP4, WebM, or MKV file. Edit its title, recording type, and language preference. Auto-detect saves a preference for transcription in F4.
+3. Choose **Upload recording**. A valid recording reaches **Media ready** and shows its duration and chunk count. Refresh the processing page to resume polling.
+4. Upload the same file again. Its SHA-256 fingerprint identifies the existing processing job. A different title, type, or language creates a separate lecture entry sharing that audio.
+
+| Root `.env` setting | Default | Effect |
+| --- | --- | --- |
+| `MAX_UPLOAD_MB` | 250 | Maximum source size in MiB, enforced while receiving the file |
+| `CHUNK_SECONDS` | 600 | Maximum audio length per chunk |
+| `OVERLAP_SECONDS` | 5 | Audio shared by consecutive chunks, smaller than the chunk length |
+
+Restart FastAPI after editing settings. To test overlap quickly, set the last two values to 10 and 2, then upload a fresh 19-second recording. Its three chunks cover 0–10, 8–18, and 16–19 seconds. Existing completed jobs keep their prepared chunks.
+
+The browser streams each upload directly to the loopback API on port 8000. Use the frontend at port 3000. Run one backend worker for this local milestone. SQLite stores lecture metadata and each job’s status, duration, and relative file paths. The original, mono 16 kHz WAV, and chunks live under the ignored `uploads/` directory. A short recording uses its normalized audio as its only chunk. After a backend restart, resubmitting an interrupted recording retries its job.
+
+**Local API** · `GET /api/uploads/options` returns the current limit and formats. `POST /api/uploads` accepts the raw file body with a percent-encoded `X-File-Name` header, optional percent-encoded `X-Title`, and `kind` / `language` query parameters. The 202 receipt carries the IDs for `GET /api/jobs/{job_id}` and `GET /api/lectures/{lecture_id}`. [Complete F1 source changes](docs/F1-source.md)
 
 ## Quick start
 
@@ -68,7 +87,7 @@ On macOS/Linux, run `../.venv/bin/python -m scripts.smoke_fast_model`. Model ava
 
 ## Install ffmpeg
 
-F1 will use both `ffmpeg` and `ffprobe`. Run the command for your OS, then open a fresh terminal.
+F1 uses both `ffmpeg` and `ffprobe`. Run the command for your OS, then open a fresh terminal.
 
 | Platform | Install command |
 | --- | --- |
@@ -81,7 +100,7 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). Tests use a mock Gemini client and run offline.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **26 passed**. The tests use a mock Gemini client, synthetic recordings, and a temporary SQLite database. They run offline.
 
 | Try this | Expected result |
 | --- | --- |

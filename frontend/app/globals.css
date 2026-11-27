@@ -18,7 +18,33 @@ header { background: white; border-bottom: 1px solid #dfe1ea; }
 .eyebrow { gap: 9px; color: #c6c2ff; font: 650 .78rem/1.4 ui-monospace, monospace; letter-spacing: .1em; }
 .eyebrow span { width: 19px; height: 2px; background: #b9adff; }
 h1 { font-size: clamp(2.2rem, 4.5vw, 3.75rem); line-height: 1.05; letter-spacing: -.06em; font-weight: 650; margin: 1rem 0; }
-.hero-copy > p:last-child { color: #dcdaea; line-height: 1.6; max-width: 33rem; }
+.hero-copy > p:not(.eyebrow) { color: #dcdaea; line-height: 1.6; max-width: 33rem; }
+.new-recording { display: inline-block; margin-top: 1.2rem; padding: .65rem 1rem; color: #242044; background: #eeeaff; border-radius: .5rem; font-weight: 650; }
+.new-recording:hover { background: white; }
+.intake { padding-block: 2rem 4rem; }
+.intake nav, .intro, .format-note { color: #575b72; }
+.intake nav { font-size: .9rem; }
+.intake nav a { text-decoration: underline; text-underline-offset: 3px; }
+.intake h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); }
+.intake-panels { margin-top: 1.75rem; }
+.upload-fields { display: grid; gap: 1.05rem; min-width: 0; }
+.upload-fields button[type=submit] { justify-self: start; }
+.drop-zone { display: grid; justify-items: center; gap: .4rem; width: 100%; padding: 2rem 1rem; border: 2px dashed #a59ae0; border-radius: 12px; background: #f7f5ff; color: #493ba5; }
+.drop-zone strong { overflow-wrap: anywhere; }
+.drop-zone span, .format-note { font-size: .875rem; }
+.drop-zone.dragging, .drop-zone:hover:enabled { background: #eae6ff; border-color: #6454c5; }
+.drop-zone:disabled { opacity: .65; }
+.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.upload-fields label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 600; }
+.upload-fields :is(input,select):not([hidden]) { width: 100%; min-width: 0; padding: .65rem .75rem; border: 1px solid #c4c6d3; border-radius: 7px; background: white; font-size: 1rem; font-weight: 400; }
+.meter { margin: 1rem 0; }
+.meter > div { display: flex; justify-content: space-between; font-size: .9rem; }
+.meter progress { width: 100%; height: .6rem; accent-color: #5a46bf; }
+.job-state { font-weight: 600; }
+.job-badge { margin-left: auto; text-transform: capitalize; }
+.pipeline-card .panel-heading { flex-wrap: wrap; }
+.panel p.notice { background: #fff0ec; color: #833d2c; border-radius: 8px; padding: .8rem; }
+@media (max-width: 380px) { .field-pair { grid-template-columns: 1fr; } }
 .panels { display: grid; grid-template-columns: 1.07fr 1fr; gap: 1.5rem; align-items: start; }
 .panel { background: white; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid #dfe1e9; border-radius: 15px; }
 .panel-heading { gap: .85rem; margin-bottom: 1.35rem; }

@@ -1,7 +1,7 @@
 # LectureLens progress
 
 - [x] F0 — Setup
-- [ ] F1 — Upload & Media Processing
+- [x] F1 — Upload & Media Processing
 - [ ] F2 — Live Recording in the Browser
 - [ ] F3 — YouTube Link Input
 - [ ] F4 — Transcription

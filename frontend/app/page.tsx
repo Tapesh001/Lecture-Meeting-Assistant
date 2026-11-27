@@ -20,7 +20,8 @@ export default function Home() {
           <div className="hero-copy">
             <p className="eyebrow"><span />AI LECTURE &amp; MEETING ASSISTANT</p>
             <h1>Workspace overview</h1>
-            <p>Check your API connection and get your local setup ready for your first lecture.</p>
+            <p>Bring in a lecture or meeting recording to prepare its audio for your workspace.</p>
+            <a href="/new" className="new-recording">Upload a recording</a>
           </div>
         </div>
         <div className="panels">
@@ -33,7 +34,7 @@ export default function Home() {
           </section>
         </div>
       </main>
-      <footer className="shell"><span>LectureLens</span><span>F0 · Local setup</span></footer>
+      <footer className="shell"><span>LectureLens</span><span>Local workspace</span></footer>
     </>
   );
 }

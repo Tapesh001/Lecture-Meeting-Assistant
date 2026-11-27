@@ -7,7 +7,8 @@ from google.genai import errors
 from app.ai.client import AIError
 from app.ai.llm import generate_fast_reply
 from app.config import Settings
-from app.main import app
+from app.db import open_database
+from app.main import create_app
 from scripts import smoke_fast_model
 
 
@@ -17,7 +18,8 @@ def settings():
     return Settings(_env_file=None, gemini_api_key="AQ.test-only", fast_model="test-model")
 
 
-def test_health_works_without_gemini():
+def test_health_works_without_gemini(tmp_path):
+    app = create_app(Settings(_env_file=None, upload_dir=tmp_path), open_database(tmp_path / "test.db"))
     with patch("app.ai.client.genai.Client") as sdk, TestClient(app) as browser:
         response = browser.get("/health")
         assert response.status_code == 200
