@@ -7,7 +7,7 @@
 - [x] F4 — Transcription
 - [x] F5 — Smart Notes & Summary
 - [x] F6 — Slide & Visual Understanding
-- [ ] F7 — Study Tools
+- [x] F7 — Study Tools
 - [ ] F8 — Chat With the Lecture
 - [ ] F9 — Listen Mode
 - [ ] F10 — Translation

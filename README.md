@@ -4,11 +4,24 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F6 — Slide & Visual Understanding**
+**Current milestone · F7 — Study Tools**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Study from a recording
+
+Open a completed transcript and choose **Study**. Generate any of the four activities individually. Set `GEMINI_API_KEY` and `LLM_MODEL` in the project `.env` and restart FastAPI before generating. Long transcripts also use `FAST_MODEL` for cached chunk summaries.
+
+| Activity | How to practice |
+| --- | --- |
+| Quiz | Choose 5, 10 or 20 questions and easy, medium or hard difficulty. Finish the quiz to see your score and explanations. **Review at** seeks to the cited transcript line. |
+| Flashcards | Flip the card, choose **Know it** or **Don't know**, then move to another card or shuffle. SQLite saves your ratings for each lecture. Selecting an active rating again clears it. |
+| Exam questions | Practice Indian university-style questions grouped by 2, 5 and 10 marks. Expand a model answer when ready to check your response. |
+| Mind map | Expand and collapse topics and subtopics to explore how the lecture's ideas fit together. |
+
+Activities use the saved transcript. Opening an existing set or retaking a quiz reuses the generated material. Editing the transcript makes **Update** available. Flashcards with identical fronts and backs keep their ratings after an update. [Complete F7 source changes](docs/F7-source.md)
 
 ## Read the slides alongside a recording
 
@@ -155,9 +168,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **78 passed**. These tests include scene changes, periodic sampling, near-duplicate frames, PDF rendering, interrupted analysis, note alignment, and the installed Gemini SDK against a local test server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **89 passed**. These tests cover recording and slide processing, notes, study generation, quiz citations, flashcard persistence, interrupted jobs, and the installed Gemini SDK against a local test server.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uses a temporary API and simulated Gemini responses to check transcript playback, formula rendering, timestamp links, section editing and regeneration, and meeting action items.
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uses a temporary API and simulated Gemini responses to check transcript playback, notes, slides, quiz scoring and review links, saved flashcard progress, exam answers, and the collapsible mind map.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { TranscriptPlayer } from "@/components/transcript-player";
 import { NotePanel } from "@/components/note-panel";
 import { SlidePanel } from "@/components/slide-panel";
+import { StudyPanel } from "@/components/study-panel";
 
 type Segment = { start_time: number; end_time: number; speaker: string; text: string };
 type Data = {
@@ -29,7 +30,7 @@ export function TranscriptDesk({ id }: { id: string }) {
   const [duration, setDuration] = useState(0);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [page, setPage] = useState<"transcript" | "notes" | "slides">("transcript");
+  const [page, setPage] = useState<"transcript" | "notes" | "slides" | "study">("transcript");
   const seek = useRef<((seconds: number) => void) | null>(null);
 
   useEffect(() => {
@@ -88,6 +89,7 @@ export function TranscriptDesk({ id }: { id: string }) {
       <button aria-pressed={page === "transcript"} onClick={() => setPage("transcript")}>Transcript</button>
       <button aria-pressed={page === "notes"} onClick={() => setPage("notes")}>Notes</button>
       <button aria-pressed={page === "slides"} onClick={() => setPage("slides")}>Slides</button>
+      <button aria-pressed={page === "study"} onClick={() => setPage("study")}>Study</button>
     </div>
     <div className="transcript-layout">
       <aside className="panel playback"><h2>Playback</h2>
@@ -138,6 +140,10 @@ export function TranscriptDesk({ id }: { id: string }) {
       </div>
       <div hidden={page !== "slides"}>
         <SlidePanel base={base} active={page === "slides"} current={time} seek={seek}/>
+      </div>
+      <div hidden={page !== "study"}>
+        <StudyPanel base={base} active={page === "study"} ready={data.status === "ready"} hasSpeech={!!data.segments.length}
+          revision={data.revision} onReview={seconds => { setSearch(""); setPage("transcript"); seek.current?.(seconds); }}/>
       </div>
     </div>
   </>;

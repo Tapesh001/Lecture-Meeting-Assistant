@@ -15,6 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.ai.stt import Segment
+from app.ai.study import Deck, Exam, MindMap, Quiz
 from app.ai.vision import SlideReading
 from app.ai.notes import Action, GROUPS, Section
 from app.config import Settings
@@ -74,6 +75,64 @@ def check_slides(page):
     expect(evidence.get_by_text("Distance over time")).to_be_visible()
 
 
+def sample_study(settings, tool, evidence, count, difficulty):
+    if tool == "quiz":
+        return Quiz(questions=[{"question": f"Which idea is discussed in example {i + 1}?",
+                               "options": ["Velocity", "Area", "Volume", "Mass"], "answer": 0,
+                               "explanation": "The example compares motion.", "line": 2} for i in range(count)])
+    if tool == "flashcards":
+        return Deck(cards=[{"front": "Define velocity.", "back": "Displacement per time."},
+                           {"front": "Give the unit.", "back": "Metres per second."}])
+    if tool == "exam":
+        return Exam(questions=[{"marks": marks, "question": f"Explain motion for {marks} marks.",
+                               "model_answer": "Use displacement divided by time."} for marks in (2, 5, 10)])
+    return MindMap(title="Motion", topics=[{"title": "Velocity", "subtopics": [
+        {"title": "Units", "details": ["Metres per second."]}]}])
+
+
+def check_study(page):
+    page.get_by_role("button", name="Study", exact=True).click()
+    panel = page.get_by_role("region", name="Study tools")
+    panel.get_by_role("combobox", name="Difficulty").select_option("medium")
+    panel.get_by_role("button", name="Generate quiz").click()
+    expect(panel.get_by_role("button", name="Next question")).to_be_disabled()
+    for i in range(5):
+        panel.get_by_role("radio").nth(1 if i == 0 else 0).check()
+        panel.get_by_role("button", name="Finish quiz" if i == 4 else "Next question").click()
+    expect(panel.get_by_role("heading", name="Score 4 / 5")).to_be_visible()
+    panel.get_by_role("button", name="Review at 00:02").first.click()
+    expect(page.locator("li[aria-current=time]")).to_be_visible()
+    page.wait_for_function("Math.abs(document.querySelector('audio').currentTime - 2) < .1")
+    page.get_by_role("button", name="Study", exact=True).click()
+    expect(panel.get_by_role("heading", name="Score 4 / 5")).to_be_visible()
+    panel.get_by_role("button", name="Flashcards", exact=True).click()
+    panel.get_by_role("button", name="Generate flashcards").click()
+    panel.get_by_role("button", name="Flip card").click()
+    expect(panel.get_by_text("Displacement per time.")).to_be_visible()
+    panel.get_by_role("button", name="Know it", exact=True).click()
+    expect(panel.get_by_text("1 known · 0 to review · 1 unrated")).to_be_visible()
+    panel.get_by_role("button", name="Shuffle").click()
+    expect(panel.get_by_text("Give the unit.")).to_be_visible()
+    page.reload()
+    page.get_by_role("button", name="Study", exact=True).click()
+    panel.get_by_role("button", name="Flashcards", exact=True).click()
+    expect(panel.get_by_text("1 known · 0 to review · 1 unrated")).to_be_visible()
+    panel.get_by_role("button", name="Don't know", exact=True).click()
+    expect(panel.get_by_text("1 known · 1 to review · 0 unrated")).to_be_visible()
+    panel.get_by_role("button", name="Exam questions", exact=True).click()
+    panel.get_by_role("button", name="Generate exam questions").click()
+    expect(panel.get_by_role("heading", name="10-mark questions")).to_be_visible()
+    panel.get_by_text("Model answer", exact=True).first.click()
+    expect(panel.get_by_text("Use displacement divided by time.").first).to_be_visible()
+    panel.get_by_role("button", name="Mind map", exact=True).click()
+    panel.get_by_role("button", name="Generate mind map").click()
+    panel.get_by_text("Units", exact=True).click()
+    expect(panel.get_by_text("Metres per second.")).to_be_visible()
+    panel.get_by_text("Units", exact=True).click()
+    expect(panel.get_by_text("Metres per second.")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
@@ -93,6 +152,7 @@ def check_notes(page, port):
     expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_slides(page)
+    check_study(page)
     page.get_by_role("button", name="Transcript", exact=True).click()
     page.get_by_label("Edit line 1").click()
     page.get_by_label("Transcript text", exact=True).fill("One more correction")
@@ -205,6 +265,7 @@ def main():
             with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
                     patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
                     patch("app.pipeline.notes.compose", side_effect=sample_notes), \
+                    patch("app.pipeline.study.generate_material", side_effect=sample_study), \
                     patch("app.pipeline.slides.read_slide", return_value=SlideReading(title="Velocity",
                           text="Distance over time", bullets=[], visual="", formulas=["v=d/t"])), sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome", headless=True)
@@ -221,4 +282,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, playback, notes, PDF slide upload, gallery, timestamp linking, formulas and mobile layout.")
+    print("Passed capture, notes, slides, quiz scoring and review, flashcard progress, exam answers, mind map and mobile layout.")

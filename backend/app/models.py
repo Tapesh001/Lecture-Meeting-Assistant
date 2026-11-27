@@ -100,6 +100,16 @@ class NoteCache(SQLModel, table=True):
     result: str
 
 
+class StudySet(SQLModel, table=True):
+    lecture_id: str = Field(foreign_key="lecture.id", primary_key=True)
+    variant: str = Field(primary_key=True)
+    status: str = "working"
+    source_revision: int = 0
+    content: str | None = None
+    ratings: str = "{}"
+    error: str | None = None
+
+
 class JobView(SQLModel):
     id: str
     status: str
