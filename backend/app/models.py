@@ -37,6 +37,18 @@ class AudioChunk(SQLModel, table=True):
     end_seconds: float
 
 
+class YouTubeSource(SQLModel, table=True):
+    # A separate table keeps existing local-file jobs compatible without a migration.
+    job_id: str = Field(foreign_key="job.id", primary_key=True)
+    url: str
+    label: str | None = None
+
+
+class LinkedVideo(SQLModel):
+    url: str
+    label: str | None
+
+
 class JobView(SQLModel):
     id: str
     status: str
@@ -45,6 +57,7 @@ class JobView(SQLModel):
     error: str | None
     duration_seconds: float | None
     chunk_count: int
+    youtube: LinkedVideo | None = None
 
 
 class UploadReceipt(SQLModel):

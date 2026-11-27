@@ -10,7 +10,7 @@ export default function NewRecording() {
     <main className="shell intake">
       <nav aria-label="Breadcrumb"><a href="/">Workspace</a> / New recording</nav>
       <h1>New recording</h1>
-      <p className="intro">Capture live audio or upload a lecture or meeting from your computer.</p>
+      <p className="intro">Upload a file, record live, or add a public YouTube video.</p>
       <UploadForm />
     </main>
   </>;

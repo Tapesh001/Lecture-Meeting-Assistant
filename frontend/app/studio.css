@@ -27,7 +27,10 @@ header { position: sticky; top: 0; z-index: 5; background: #fafafdF7; backdrop-f
 .chapters h3 { font-size: clamp(1.5rem, 3vw, 2.35rem); font-weight: 650; letter-spacing: -.045em; }
 .chapters article[data-current="true"] h3 { color: var(--violet); }
 .chapters p { margin-top: .5rem; max-width: 31em; line-height: 1.6; color: #56566c; }
-.source-picker { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 10px; background: #eeedf5; }
+.source-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; border-radius: 10px; background: #eeedf5; }
+.source-picker button { flex-wrap: wrap; }
+.linked-video { overflow-wrap: anywhere; }
+.linked-video a { display: block; width: fit-content; margin-top: .45rem; color: var(--violet); text-decoration: underline; }
 .source-picker button { display: flex; align-items: center; justify-content: center; gap: .45rem; padding: .6rem; border-radius: 7px; }
 .source-picker button[aria-pressed="true"] { background: white; color: #49339a; box-shadow: 0 1px 5px #30244922; font-weight: 650; }
 .recorder, .take-preview { display: grid; gap: .8rem; }

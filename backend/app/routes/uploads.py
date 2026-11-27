@@ -10,7 +10,7 @@ from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
-from app.models import Job, Lecture, UploadReceipt
+from app.models import Job, Lecture, UploadReceipt, YouTubeSource
 from app.pipeline.media import FORMATS, InvalidMedia, MediaError, process_media, validate_recording
 
 router = APIRouter()
@@ -26,6 +26,11 @@ def clean_label(value: str) -> str:
 
 
 def register_upload(engine, path: Path, root: Path, digest: str, title: str, kind: str, language: str):
+    return register_source(engine, digest, title, kind, language, source_path=path.relative_to(root).as_posix())
+
+
+def register_source(engine, digest: str, title: str, kind: str, language: str, *,
+                    source_path: str = "", youtube_url: str | None = None):
     with Session(engine, expire_on_commit=False) as db:
         # Serialize the short lookup/insert so racing uploads share a single worker.
         db.execute(text("BEGIN IMMEDIATE"))
@@ -33,9 +38,11 @@ def register_upload(engine, path: Path, root: Path, digest: str, title: str, kin
         keep_file = job is None
         schedule = keep_file or job.status == "failed"
         if job is None:
-            job = Job(digest=digest, source_path=path.relative_to(root).as_posix())
+            job = Job(digest=digest, source_path=source_path)
             db.add(job)
             db.flush()
+            if youtube_url:
+                db.add(YouTubeSource(job_id=job.id, url=youtube_url))
         elif schedule:
             job.status, job.step, job.percent, job.error = "queued", "Queued", 0, None
             db.add(job)

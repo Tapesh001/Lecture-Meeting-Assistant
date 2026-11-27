@@ -4,13 +4,22 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F2 — Live Recording in the Browser**
+**Current milestone · F3 — YouTube Link Input**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
 
 ## Upload a recording
+
+### Add a public YouTube video
+
+1. Set `GEMINI_API_KEY` and `FAST_MODEL` in the root `.env`. Choose a model available to your account that supports video input through the Gemini Interactions API. Restart FastAPI for settings changes to take effect.
+2. Open the [YouTube input](http://127.0.0.1:3000/new#youtube), paste a public video link, and optionally enter your own lecture title. Watch links, short share links, Shorts, live-video links, and embeds all resolve to a single video ID.
+3. Choose **Add YouTube video**. LectureLens sends the canonical URL as video input to Gemini. When processing succeeds, the status panel shows a suggested label and a link to the source. File upload and microphone processing continue to run locally.
+4. If Gemini cannot read the video or your account lacks access or quota, choose **Upload my own recording**. Resubmitting a failed link retries the job. Resubmitting a successful link reuses the result, including after a refresh.
+
+**Local API** · `POST /api/youtube` accepts a JSON object with `url` and optional `title`, `kind`, and `language`. Poll the returned job ID at `GET /api/jobs/{job_id}`. A linked job includes its canonical URL and, on success, a Gemini-generated label. SQLite stores these alongside the lecture and job metadata. [Google’s public YouTube input guide](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [Complete F3 source changes](docs/F3-source.md)
 
 ### Record live
 
@@ -118,7 +127,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **26 passed**. The tests use a mock Gemini client, synthetic recordings, and a temporary SQLite database. They run offline.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **47 passed**. These offline tests cover media processing, YouTube links, caching, retries, and the real SDK’s request and response handling against a local test server.
+
+With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 
 | Try this | Expected result |
 | --- | --- |

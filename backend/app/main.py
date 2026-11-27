@@ -7,7 +7,7 @@ from sqlmodel import SQLModel, Session, select
 from app.config import Settings
 from app.db import engine
 from app.models import Job
-from app.routes import jobs, lectures, uploads
+from app.routes import jobs, lectures, uploads, youtube
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -21,18 +21,19 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             for job in interrupted:
                 job.status = "failed"
                 job.step = "Interrupted"
-                job.error = "The backend restarted. Upload this recording again to retry."
+                job.error = "The backend restarted. Submit the link or recording again to retry."
                 db.add(job)
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.3.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
                        allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-File-Name", "X-Title"])
     app.include_router(uploads.router)
+    app.include_router(youtube.router)
     app.include_router(jobs.router)
     app.include_router(lectures.router)
 

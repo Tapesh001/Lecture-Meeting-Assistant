@@ -1,16 +1,23 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, FileAudio, Mic, Upload } from "lucide-react";
+import { Activity, FileAudio, Link2, Mic, Upload } from "lucide-react";
 import { LiveRecorder } from "@/components/live-recorder";
 import { Button } from "@/components/ui/button";
 
 type Options = { extensions: string[]; max_bytes: number };
 type Receipt = { lecture_id: string; job_id: string; reused: boolean };
+const sources = {
+  upload: { label: "Upload file", icon: Upload },
+  record: { label: "Record live", icon: Mic },
+  youtube: { label: "YouTube", icon: Link2 },
+};
+type Source = keyof typeof sources;
 type Job = {
   status: "queued" | "processing" | "done" | "failed";
   step: string; percent: number; error: string | null;
   duration_seconds: number | null; chunk_count: number;
+  youtube?: { url: string; label: string | null } | null;
 };
 const api = "http://127.0.0.1:8000/api";
 
@@ -25,7 +32,9 @@ function Meter({ label, value }: { label: string; value: number }) {
 }
 
 export function UploadForm() {
-  const [source, setSource] = useState<"upload" | "record">("upload");
+  const [source, setSource] = useState<Source>("upload");
+  const [url, setUrl] = useState("");
+  const isLink = source === "youtube";
   const [capturing, setCapturing] = useState(false);
   const [take, setTake] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -49,6 +58,7 @@ export function UploadForm() {
 
   useEffect(() => {
     if (window.location.hash === "#record") setSource("record");
+    if (window.location.hash === "#youtube") setSource("youtube");
     setJobId(new URLSearchParams(window.location.search).get("job") || "");
     return () => transfer.current?.abort();
   }, []);
@@ -90,6 +100,10 @@ export function UploadForm() {
         const data: Job = await res.json();
         if (controller.signal.aborted) return;
         setJob(data);
+        if (data.youtube) {
+          setSource("youtube");
+          setUrl(data.youtube.url);
+        }
         setPollError("");
         if (data.status === "done" || data.status === "failed") return;
       } catch {
@@ -124,17 +138,26 @@ export function UploadForm() {
     setTitle(next.name.slice(0, -extension.length).slice(0, 160));
   }
 
-  function upload() {
-    if (!file || busy || capturing) return;
+  function changeSource(mode: Source) {
+    if (source === mode) return;
+    setSource(mode); clearProgress(); setError("");
+    const next = mode === "record" ? take : null;
+    setFile(next); setTitle(next?.name.replace(/\.[^.]+$/, "") || "");
+  }
+
+  function submit() {
+    if (busy || capturing || (isLink ? !url.trim() : !file)) return;
     clearProgress();
     setError("");
     setSending(true);
     const xhr = new XMLHttpRequest();
     transfer.current = xhr;
-    xhr.open("POST", api + "/uploads?" + new URLSearchParams({ kind, language }));
-    xhr.setRequestHeader("Content-Type", "application/octet-stream");
-    xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
-    xhr.setRequestHeader("X-Title", encodeURIComponent(title.trim()));
+    xhr.open("POST", isLink ? api + "/youtube" : api + "/uploads?" + new URLSearchParams({ kind, language }));
+    xhr.setRequestHeader("Content-Type", isLink ? "application/json" : "application/octet-stream");
+    if (!isLink && file) {
+      xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+      xhr.setRequestHeader("X-Title", encodeURIComponent(title.trim()));
+    }
     xhr.responseType = "json";
     xhr.upload.onprogress = event => {
       if (event.lengthComputable) setSent(Math.round(100 * event.loaded / event.total));
@@ -142,35 +165,37 @@ export function UploadForm() {
     xhr.onload = () => {
       if (xhr.status !== 202) {
         const detail = xhr.response?.detail;
-        setError(typeof detail === "string" ? detail : "The upload was rejected. Check the recording and retry.");
+        setError(typeof detail === "string" ? detail : "Check the source details and try again.");
         return;
       }
       const receipt: Receipt = xhr.response;
       setSent(100);
       setReused(receipt.reused);
       setJobId(receipt.job_id);
-      window.history.replaceState(null, "", "?job=" + encodeURIComponent(receipt.job_id));
+      window.history.replaceState(null, "", "?job=" + encodeURIComponent(receipt.job_id) + (isLink ? "#youtube" : ""));
     };
-    xhr.onerror = () => setError("Upload interrupted. Check the local API and try again.");
+    xhr.onerror = () => setError("Connection interrupted. Check the local API and try again.");
     xhr.onloadend = () => { transfer.current = null; setSending(false); };
-    xhr.send(file);
+    xhr.send(isLink ? JSON.stringify({ url: url.trim(), title: title.trim(), kind, language }) : file);
   }
 
   return <div className="panels intake-panels">
-    <form className="panel upload-fields" onSubmit={event => { event.preventDefault(); upload(); }}>
+    <form className="panel upload-fields" onSubmit={event => { event.preventDefault(); submit(); }}>
       <h2>Recording details</h2>
       <div className="source-picker" role="group" aria-label="Recording source">
-        {(["upload", "record"] as const).map(mode => <button type="button" key={mode}
+        {(Object.keys(sources) as Source[]).map(mode => {
+          const Icon = sources[mode].icon;
+          return <button type="button" key={mode}
           aria-pressed={source === mode} disabled={busy || capturing}
-          onClick={() => {
-            if (source === mode) return;
-            setSource(mode); clearProgress(); setError("");
-            const next = mode === "record" ? take : null;
-            setFile(next); setTitle(next?.name.replace(/\.[^.]+$/, "") || "");
-          }}>{mode === "upload" ? <Upload size={16}/> : <Mic size={16}/>}
-          {mode === "upload" ? "Upload file" : "Record live"}</button>)}
+          onClick={() => changeSource(mode)}><Icon size={16}/>{sources[mode].label}</button>;
+        })}
       </div>
-      {source === "record" ? <>
+      {isLink ? <>
+        <label>Public YouTube link<input type="text" inputMode="url" required maxLength={2048}
+          value={url} disabled={busy} onChange={e => setUrl(e.target.value)}
+          placeholder="https://www.youtube.com/watch?v=…" aria-describedby="link-help"/></label>
+        <p id="link-help" className="format-note">Gemini reads the public video directly and suggests a label. This uses your Gemini API quota.</p>
+      </> : source === "record" ? <>
         <LiveRecorder disabled={busy || !options} maxBytes={options?.max_bytes || 0}
           onActive={setCapturing} onReady={clip => { setTake(clip); selectFile(clip); }} />
         {preview && !capturing && <div className="take-preview"><strong>Review your take</strong>
@@ -207,21 +232,26 @@ export function UploadForm() {
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
       {!options && error && <Button onClick={() => retrySettings(n => n + 1)}>Reload upload settings</Button>}
-      <Button type="submit" disabled={!file || busy || capturing || !options}><Upload size={16}/>Upload recording</Button>
+      <Button type="submit" disabled={busy || capturing || (isLink ? !url.trim() : !file || !options)}>
+        {isLink ? <><Link2 size={16}/>Add YouTube video</> : <><Upload size={16}/>Upload recording</>}
+      </Button>
     </form>
     <section className="panel pipeline-card" aria-labelledby="progress-heading">
       <div className="panel-heading"><span className="tile mint"><Activity size={22}/></span>
         <h2 id="progress-heading">Processing status</h2>
         {job && <span className={`status job-badge ${job.status === "done" ? "online" : job.status === "failed" ? "offline" : ""}`}>{job.status}</span>}
       </div>
-      <p className="job-state" role="status">{sending ? (sent === 100 ? "Validating recording" : "Uploading recording")
-        : job?.step || (jobId ? "Checking job" : "Waiting for a recording")}</p>
-      <Meter label="File transfer" value={jobId ? 100 : sent}/>
-      <Meter label="Media processing" value={job?.percent || 0}/>
+      <p className="job-state" role="status">{sending ? (isLink ? "Submitting link" : sent === 100 ? "Validating recording" : "Uploading recording")
+        : job?.step || (jobId ? "Checking job" : isLink ? "Waiting for a video link" : "Waiting for a recording")}</p>
+      {!isLink && <Meter label="File transfer" value={jobId ? 100 : sent}/>}
+      <Meter label={isLink ? "Link processing" : "Media processing"} value={job?.percent || 0}/>
       {pollError && <p role="status" className="notice">{pollError}</p>}
       {job?.error && <p role="alert" className="notice">{job.error}</p>}
-      {reused && <p className="format-note">Using the existing media job for this recording.</p>}
-      {job?.status === "done" && <dl className="metrics">
+      {isLink && (job?.status === "failed" || error) && <Button onClick={() => changeSource("upload")}>Upload my own recording</Button>}
+      {reused && <p className="format-note">{isLink ? "Using the existing video job." : "Using the existing media job for this recording."}</p>}
+      {job?.status === "done" && job.youtube && <div className="linked-video"><strong>{job.youtube.label}</strong>
+        <a href={job.youtube.url} target="_blank" rel="noreferrer">Open source on YouTube</a></div>}
+      {job?.status === "done" && !job.youtube && <dl className="metrics">
         <div><dt>Duration</dt><dd>{Number(job.duration_seconds?.toFixed(2))} s</dd></div>
         <div><dt>Audio chunks</dt><dd>{job.chunk_count}</dd></div>
         <div><dt>Sample rate</dt><dd>16 kHz</dd></div><div><dt>Channels</dt><dd>Mono</dd></div>
