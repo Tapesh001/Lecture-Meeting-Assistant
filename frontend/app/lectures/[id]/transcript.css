@@ -1,0 +1,23 @@
+.transcript-desk h1, .transcript-lines li, .speaker-list { overflow-wrap: anywhere; }
+.transcript-layout { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.4fr); gap: 1.25rem; align-items: start; margin-top: 1.5rem; }
+.playback { position: sticky; top: 1rem; }
+.playback h2, .transcript-panel h2 { margin-bottom: 1rem; }
+.playback h3 { font-weight: 650; margin: 1.5rem 0 .5rem; }
+.playback audio, .transcript-video, .transcript-video iframe { width: 100%; }
+.transcript-video { aspect-ratio: 16/9; background: #19172e; border-radius: .7rem; overflow: hidden; }
+.transcript-video iframe { height: 100%; }
+.speaker-list, .draft-form > div { display: flex; gap: .6rem; flex-wrap: wrap; }
+.speaker-list button { background: #f0edfc; color: #453293; padding: .4rem .65rem; border-radius: .5rem; }
+.seek-line { display: grid; text-align: left; gap: .35rem; padding: .85rem; width: 100%; }
+.seek-line > span:first-child { color: #59546c; font-size: .85rem; font-weight: 600; }
+.seek-line time { font-family: ui-monospace, monospace; margin-right: .5rem; }
+.transcript-lines { list-style: none; padding: 0; margin: 0; }
+.transcript-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-left: 3px solid transparent; border-bottom: 1px solid #e7e4ed; }
+.transcript-lines li[aria-current] { background: #eeebff; border-left-color: #6752bc; }
+.edit-line, .source-link, .transcript-panel .notice button { color: #4b3897; text-decoration: underline; padding: .5rem; }
+.source-link { display: inline-block; }
+.transcript-search, .draft-form label { display: grid; gap: .4rem; font-weight: 600; margin-bottom: .65rem; }
+.transcript-search input, .draft-form textarea { min-width: 0; width: 100%; padding: .55rem .7rem; border: 1px solid #b9b8c9; border-radius: .45rem; background: white; font-weight: 400; }
+.draft-form { background: #f5f4fa; padding: .8rem; margin-bottom: 1rem; border-radius: .65rem; }
+@media (prefers-reduced-motion: no-preference) { .transcript-lines li { transition: background-color .2s; } }
+@media (max-width: 740px) { .transcript-layout { grid-template-columns: minmax(0, 1fr); } .playback { position: static; } }

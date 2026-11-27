@@ -1,0 +1,129 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TranscriptPlayer } from "@/components/transcript-player";
+
+type Segment = { start_time: number; end_time: number; speaker: string; text: string };
+type Data = {
+  title: string; language: string; youtube: string | null; video: boolean; media_ready: boolean; media_status: string;
+  status: "idle" | "working" | "failed" | "ready"; error: string | null; revision: number; segments: Segment[];
+};
+type Draft = { kind: "line"; index: number; value: string } | { kind: "speaker"; speaker: string; value: string };
+
+function clock(seconds: number) {
+  const n = Math.floor(seconds);
+  return [Math.floor(n / 60), n % 60].map(v => String(v).padStart(2, "0")).join(":");
+}
+const languages: Record<string, string> = { auto: "Auto-detect", hi: "Hindi", en: "English", hinglish: "Hinglish" };
+
+export function TranscriptDesk({ id }: { id: string }) {
+  const base = "http://127.0.0.1:8000/api/lectures/" + encodeURIComponent(id);
+  const [data, setData] = useState<Data | null>(null);
+  const [epoch, refresh] = useState(0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const seek = useRef<((seconds: number) => void) | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      try {
+        const res = await fetch(base + "/transcript", { signal: controller.signal, cache: "no-store" });
+        if (!res.ok) throw new Error(res.status === 404 ? "Lecture not found." : "Could not load the transcript.");
+        const next: Data = await res.json();
+        if (controller.signal.aborted) return;
+        setData(next); setError("");
+        if (next.status === "working" || ["queued", "processing"].includes(next.media_status))
+          timer = setTimeout(read, 1500);
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Connection interrupted.");
+      }
+    }
+    void read();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [base, epoch]);
+
+  async function submit(method: "POST" | "PATCH", payload: object) {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const res = await fetch(base + "/transcript", { method, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload) });
+      const result = await res.json();
+      if (!res.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Check your entry and try again.");
+      if (method === "PATCH") {
+        setData(prev => prev && { ...prev, ...result }); setDraft(null);
+      } else {
+        setData(prev => prev && { ...prev, status: result.status, error: null }); refresh(n => n + 1);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection interrupted.");
+    } finally { setBusy(false); }
+  }
+  const alert = error && <p className="notice" role="alert">{error} <button type="button"
+    onClick={() => { setDraft(null); refresh(n => n + 1); }}>Reload transcript</button></p>;
+  if (!data) return <section className="panel">{alert || <p role="status">Loading transcript…</p>}</section>;
+  const query = search.trim().toLocaleLowerCase();
+  const visible = data.segments.map((line, index) => ({ line, index })).filter(({ line }) =>
+    (line.text + " " + line.speaker).toLocaleLowerCase().includes(query));
+  const speakers = Array.from(new Set(data.segments.map(row => row.speaker)));
+  function save() {
+    if (!draft || !data) return;
+    const change = draft.kind === "line" ? { index: draft.index, text: draft.value } : { speaker: draft.speaker, name: draft.value };
+    void submit("PATCH", { revision: data.revision, ...change });
+  }
+  return <>
+    <h1>{data.title}</h1>
+    <p className="intro">Transcript · {languages[data.language] || data.language}</p>
+    <div className="transcript-layout">
+      <aside className="panel playback"><h2>Playback</h2>
+        {data.media_ready && <TranscriptPlayer base={base} youtube={data.youtube} video={data.video} seek={seek}
+          onTime={setTime} onDuration={setDuration}/>}
+        {speakers.length > 0 && <><h3>Speakers</h3><div className="speaker-list">
+          {speakers.map(speaker => <button key={speaker} type="button" disabled={!!draft}
+            aria-label={"Rename " + speaker} onClick={() => setDraft({ kind: "speaker", speaker, value: speaker })}>
+            {speaker} <span aria-hidden="true">✎</span></button>)}
+        </div></>}
+      </aside>
+      <section className="panel transcript-panel"><h2>Transcript</h2>
+        {alert}
+        {data.error && <p role="alert" className="notice">{data.error}</p>}
+        {data.status === "working" ? <p role="status">Transcribing speech… You can refresh this page.</p>
+          : data.status !== "ready" ? <>
+            <p>{data.media_ready ? "Generate timestamped lines by sending this recording to Gemini." : data.media_status === "failed" ? "Prepare the source again from New recording." : "Waiting for media processing."}</p>
+            <Button disabled={busy || !data.media_ready} onClick={() => void submit("POST", {
+              video_duration: data.youtube && duration > 0 && duration <= 43200 ? duration : null,
+            })}>{data.status === "failed" ? "Retry transcription" : "Generate transcript"}</Button>
+          </> : <>
+            {draft && <form className="draft-form" onSubmit={e => { e.preventDefault(); save(); }}>
+              <label htmlFor="transcript-edit">{draft.kind === "speaker" ? "Speaker name" : "Transcript text"}</label>
+                <textarea id="transcript-edit" key={draft.kind} autoFocus required maxLength={draft.kind === "speaker" ? 80 : 20000}
+                  value={draft.value} onChange={e => setDraft({ ...draft, value: e.target.value })}/>
+              <div><Button type="submit" disabled={busy || !draft.value.trim()}>Save change</Button>
+                <button type="button" disabled={busy} onClick={() => setDraft(null)}>Cancel</button></div>
+            </form>}
+            {data.segments.length > 0 && <label className="transcript-search">Search transcript
+              <input type="search" value={search} placeholder="Find words or a speaker" onChange={e => setSearch(e.target.value)}/></label>}
+            <p role="status" className="format-note">{!data.segments.length ? "No speech detected in this recording."
+              : visible.length === 0 ? "No matching lines." : visible.length + (visible.length === 1 ? " line" : " lines")}</p>
+            <ol className="transcript-lines">{visible.map(({ line, index }) => {
+              const active = time >= line.start_time && time < line.end_time;
+              return <li key={index} aria-current={active ? "time" : undefined}>
+                <button className="seek-line" onClick={() => seek.current?.(line.start_time)}>
+                  <span><time>{clock(line.start_time)}</time> {line.speaker}</span><span>{line.text}</span>
+                </button>
+                <button className="edit-line" disabled={!!draft} aria-label={"Edit line " + (index + 1)}
+                  onClick={() => setDraft({ kind: "line", index, value: line.text })}>Edit</button>
+              </li>;
+            })}</ol>
+          </>}
+      </section>
+    </div>
+  </>;
+}

@@ -17,6 +17,7 @@ type Job = {
   status: "queued" | "processing" | "done" | "failed";
   step: string; percent: number; error: string | null;
   duration_seconds: number | null; chunk_count: number;
+  lecture_id?: string;
   youtube?: { url: string; label: string | null } | null;
 };
 const api = "http://127.0.0.1:8000/api";
@@ -48,6 +49,7 @@ export function UploadForm() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(0);
   const [error, setError] = useState("");
+  const [lectureId, setLectureId] = useState("");
   const [jobId, setJobId] = useState("");
   const [job, setJob] = useState<Job | null>(null);
   const [reused, setReused] = useState(false);
@@ -59,6 +61,7 @@ export function UploadForm() {
   useEffect(() => {
     if (window.location.hash === "#record") setSource("record");
     if (window.location.hash === "#youtube") setSource("youtube");
+    setLectureId(new URLSearchParams(window.location.search).get("lecture") || "");
     setJobId(new URLSearchParams(window.location.search).get("job") || "");
     return () => transfer.current?.abort();
   }, []);
@@ -117,6 +120,7 @@ export function UploadForm() {
   }, [jobId]);
 
   function clearProgress() {
+    setLectureId("");
     setJobId("");
     setJob(null);
     setSent(0);
@@ -171,8 +175,9 @@ export function UploadForm() {
       const receipt: Receipt = xhr.response;
       setSent(100);
       setReused(receipt.reused);
+      setLectureId(receipt.lecture_id);
       setJobId(receipt.job_id);
-      window.history.replaceState(null, "", "?job=" + encodeURIComponent(receipt.job_id) + (isLink ? "#youtube" : ""));
+      window.history.replaceState(null, "", "?" + new URLSearchParams({ job: receipt.job_id, lecture: receipt.lecture_id }) + (isLink ? "#youtube" : ""));
     };
     xhr.onerror = () => setError("Connection interrupted. Check the local API and try again.");
     xhr.onloadend = () => { transfer.current = null; setSending(false); };
@@ -256,6 +261,8 @@ export function UploadForm() {
         <div><dt>Audio chunks</dt><dd>{job.chunk_count}</dd></div>
         <div><dt>Sample rate</dt><dd>16 kHz</dd></div><div><dt>Channels</dt><dd>Mono</dd></div>
       </dl>}
+      {job?.status === "done" && (lectureId || job.lecture_id) && <a className="new-recording"
+        href={"/lectures/" + encodeURIComponent(lectureId || job.lecture_id!)}>Open transcript →</a>}
     </section>
   </div>;
 }

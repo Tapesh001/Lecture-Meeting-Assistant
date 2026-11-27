@@ -1,0 +1,17 @@
+import { AudioLines } from "lucide-react";
+import { TranscriptDesk } from "@/components/transcript-desk";
+import "./transcript.css";
+
+export default async function LecturePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <>
+    <header><div className="shell mast">
+      <a className="brand" href="/"><span className="logo"><AudioLines/></span>LectureLens</a>
+      <a href="/new">New recording ↗</a>
+    </div></header>
+    <main className="shell intake transcript-desk">
+      <nav aria-label="Breadcrumb"><a href="/">Workspace</a> / Transcript</nav>
+      <TranscriptDesk key={id} id={id}/>
+    </main>
+  </>;
+}

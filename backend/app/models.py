@@ -44,6 +44,22 @@ class YouTubeSource(SQLModel, table=True):
     label: str | None = None
 
 
+class Transcript(SQLModel, table=True):
+    lecture_id: str = Field(foreign_key="lecture.id", primary_key=True)
+    status: str = "working"
+    error: str | None = None
+    segments_json: str = "[]"
+    revision: int = 0
+
+
+class TranscribedChunk(SQLModel, table=True):
+    job_id: str = Field(foreign_key="job.id", primary_key=True)
+    language: str = Field(primary_key=True)
+    model: str = Field(primary_key=True)
+    window: str = Field(primary_key=True)
+    segments_json: str
+
+
 class LinkedVideo(SQLModel):
     url: str
     label: str | None
@@ -57,6 +73,7 @@ class JobView(SQLModel):
     error: str | None
     duration_seconds: float | None
     chunk_count: int
+    lecture_id: str | None = None
     youtube: LinkedVideo | None = None
 
 

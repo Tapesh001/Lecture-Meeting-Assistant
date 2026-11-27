@@ -4,11 +4,20 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F3 — YouTube Link Input**
+**Current milestone · F4 — Transcription**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Read and edit a transcript
+
+1. Set `GEMINI_API_KEY` and `STT_MODEL` in the root `.env` using an audio/video model with structured output available to your account. Restart the backend. YouTube intake also uses `FAST_MODEL`.
+2. On **New recording**, select Auto-detect, English, Hindi, or Hinglish. Submit your source. When processing finishes, choose **Open transcript → Generate transcript**. This sends the recording or linked video to Gemini and uses your quota.
+3. Click a line to seek. Play the recording to see the current line highlight. Search for text or a speaker, use **Edit** to correct a line, or click a speaker's name to rename them throughout this lecture. Changes survive refresh.
+4. Silent recordings show **No speech detected**. A failed generation can resume from saved chunks. Each lecture keeps its own edits even when several lectures share a recording.
+
+YouTube uses its embedded player. When it reports a duration, the backend transcribes overlapping video windows. If the duration is unavailable, Gemini receives the whole link and its single-response limits apply. MP4 and WebM use the original video when playable. Other local formats use the prepared audio track. Bookmark the transcript URL to return directly to your lecture. [Complete F4 source changes](docs/F4-source.md)
 
 ## Upload a recording
 
@@ -127,7 +136,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **47 passed**. These offline tests cover media processing, YouTube links, caching, retries, and the real SDK’s request and response handling against a local test server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **58 passed**. The offline tests cover media processing, overlapping transcript segments, playback ranges, editing conflicts, cache reuse, and the installed SDK’s requests to a local test server.
+
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uploads a generated WAV to a temporary API and checks playback, search and saved edits with a simulated Gemini response.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 
