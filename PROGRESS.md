@@ -2,7 +2,7 @@
 
 - [x] F0 — Setup
 - [x] F1 — Upload & Media Processing
-- [ ] F2 — Live Recording in the Browser
+- [x] F2 — Live Recording in the Browser
 - [ ] F3 — YouTube Link Input
 - [ ] F4 — Transcription
 - [ ] F5 — Smart Notes & Summary

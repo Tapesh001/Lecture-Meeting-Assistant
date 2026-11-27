@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Activity, FileAudio, Upload } from "lucide-react";
+import { Activity, FileAudio, Mic, Upload } from "lucide-react";
+import { LiveRecorder } from "@/components/live-recorder";
 import { Button } from "@/components/ui/button";
 
 type Options = { extensions: string[]; max_bytes: number };
@@ -16,11 +17,18 @@ const api = "http://127.0.0.1:8000/api";
 function Meter({ label, value }: { label: string; value: number }) {
   return <div className="meter">
     <div><span>{label}</span><strong>{value}%</strong></div>
-    <progress aria-label={label} value={value} max={100} />
+    <div className="progress-track" role="progressbar" aria-label={label}
+      aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+      <i style={{ transform: `scaleX(${value / 100})` }}/>
+    </div>
   </div>;
 }
 
 export function UploadForm() {
+  const [source, setSource] = useState<"upload" | "record">("upload");
+  const [capturing, setCapturing] = useState(false);
+  const [take, setTake] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
   const [options, setOptions] = useState<Options | null>(null);
   const [settingsAttempt, retrySettings] = useState(0);
   const [file, setFile] = useState<File | null>(null);
@@ -40,9 +48,17 @@ export function UploadForm() {
   const busy = sending || Boolean(jobId && (!job || job.status === "processing" || job.status === "queued"));
 
   useEffect(() => {
+    if (window.location.hash === "#record") setSource("record");
     setJobId(new URLSearchParams(window.location.search).get("job") || "");
     return () => transfer.current?.abort();
   }, []);
+
+  useEffect(() => {
+    if (!take) { setPreview(""); return; }
+    const url = URL.createObjectURL(take);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [take]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -109,7 +125,7 @@ export function UploadForm() {
   }
 
   function upload() {
-    if (!file || busy) return;
+    if (!file || busy || capturing) return;
     clearProgress();
     setError("");
     setSending(true);
@@ -143,6 +159,23 @@ export function UploadForm() {
   return <div className="panels intake-panels">
     <form className="panel upload-fields" onSubmit={event => { event.preventDefault(); upload(); }}>
       <h2>Recording details</h2>
+      <div className="source-picker" role="group" aria-label="Recording source">
+        {(["upload", "record"] as const).map(mode => <button type="button" key={mode}
+          aria-pressed={source === mode} disabled={busy || capturing}
+          onClick={() => {
+            if (source === mode) return;
+            setSource(mode); clearProgress(); setError("");
+            const next = mode === "record" ? take : null;
+            setFile(next); setTitle(next?.name.replace(/\.[^.]+$/, "") || "");
+          }}>{mode === "upload" ? <Upload size={16}/> : <Mic size={16}/>}
+          {mode === "upload" ? "Upload file" : "Record live"}</button>)}
+      </div>
+      {source === "record" ? <>
+        <LiveRecorder disabled={busy || !options} maxBytes={options?.max_bytes || 0}
+          onActive={setCapturing} onReady={clip => { setTake(clip); selectFile(clip); }} />
+        {preview && !capturing && <div className="take-preview"><strong>Review your take</strong>
+          <audio controls aria-label="Recorded audio preview" src={preview}/></div>}
+      </> : <>
       <button type="button" className={`drop-zone ${dragging ? "dragging" : ""}`}
         disabled={busy || !options} onClick={() => input.current?.click()}
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
@@ -160,7 +193,7 @@ export function UploadForm() {
         onChange={event => { selectFile(event.target.files?.[0]); event.target.value = ""; }} />
       <p className="format-note">{options
         ? options.extensions.map(ext => ext.slice(1).toUpperCase()).join(" · ") + "  /  Up to " + options.max_bytes / 1048576 + " MiB"
-        : "Loading upload settings…"}</p>
+        : "Loading upload settings…"}</p></>}
       <label>Title<input value={title} placeholder="Recording title" maxLength={160}
         disabled={busy} onChange={e => setTitle(e.target.value)} /></label>
       <div className="field-pair">
@@ -174,7 +207,7 @@ export function UploadForm() {
       </div>
       {error && <p role="alert" className="notice">{error}</p>}
       {!options && error && <Button onClick={() => retrySettings(n => n + 1)}>Reload upload settings</Button>}
-      <Button type="submit" disabled={!file || busy || !options}><Upload size={16}/>Upload recording</Button>
+      <Button type="submit" disabled={!file || busy || capturing || !options}><Upload size={16}/>Upload recording</Button>
     </form>
     <section className="panel pipeline-card" aria-labelledby="progress-heading">
       <div className="panel-heading"><span className="tile mint"><Activity size={22}/></span>

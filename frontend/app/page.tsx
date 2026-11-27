@@ -1,5 +1,7 @@
 import { AudioLines, BookOpen, ChevronDown, Laptop } from "lucide-react";
 import { HealthCard } from "@/components/health-card";
+import { SignalLens } from "@/components/signal-lens";
+import { CaptureStory } from "@/components/capture-story";
 
 const guide = [
   ["Start the backend", "From the backend folder, run this in PowerShell after installing the dependencies.", String.raw`..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload`],
@@ -15,16 +17,18 @@ export default function Home() {
         <span className="local"><Laptop size={17} />Local workspace</span>
       </div></header>
       <main className="shell">
-        <div className="hero">
-          <div className="signal" aria-hidden="true" />
+        <div className="hero studio-hero">
+          <SignalLens />
           <div className="hero-copy">
             <p className="eyebrow"><span />AI LECTURE &amp; MEETING ASSISTANT</p>
-            <h1>Workspace overview</h1>
-            <p>Bring in a lecture or meeting recording to prepare its audio for your workspace.</p>
-            <a href="/new" className="new-recording">Upload a recording</a>
+            <h1><span>Recording</span><em>studio.</em></h1>
+            <p>Capture a lecture as it happens, or bring a recording of your own.</p>
+            <div className="hero-actions"><a href="/new#record" className="new-recording">Record live</a>
+              <a href="/new" className="secondary-action">Upload a recording</a></div>
           </div>
         </div>
-        <div className="panels">
+        <CaptureStory />
+        <div className="panels workspace-tools">
           <HealthCard />
           <section className="panel" aria-labelledby="guide-title">
             <div className="panel-heading"><span className="tile mint"><BookOpen size={22}/></span><h2 id="guide-title">Setup guide</h2></div>
@@ -34,7 +38,7 @@ export default function Home() {
           </section>
         </div>
       </main>
-      <footer className="shell"><span>LectureLens</span><span>Local workspace</span></footer>
+      <footer className="shell"><span>LectureLens</span><a className="footer-link" href="/new#record">Open recording studio</a></footer>
     </>
   );
 }

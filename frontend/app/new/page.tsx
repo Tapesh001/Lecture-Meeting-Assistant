@@ -9,8 +9,8 @@ export default function NewRecording() {
     </div></header>
     <main className="shell intake">
       <nav aria-label="Breadcrumb"><a href="/">Workspace</a> / New recording</nav>
-      <h1>Upload a recording</h1>
-      <p className="intro">Add a lecture or meeting to prepare its audio on your computer.</p>
+      <h1>New recording</h1>
+      <p className="intro">Capture live audio or upload a lecture or meeting from your computer.</p>
       <UploadForm />
     </main>
   </>;

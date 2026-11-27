@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
   title: "LectureLens | Local workspace",
-  description: "Check your local LectureLens connection and setup.",
+  description: "Record lectures and meetings, review your take, and prepare the audio locally.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

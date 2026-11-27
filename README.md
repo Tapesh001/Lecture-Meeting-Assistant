@@ -4,13 +4,31 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F1 — Upload & Media Processing**
+**Current milestone · F2 — Live Recording in the Browser**
 
-Drop a lecture or meeting recording into the [local upload page](http://127.0.0.1:3000/new). Watch the transfer, then follow the processing job until the audio is ready. F1 runs entirely on your laptop.
+Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
 
 ## Upload a recording
+
+### Record live
+
+1. Choose **Record live** and tick **Make sure everyone being recorded has agreed.** Choose **Start recording** and allow the browser to use your microphone.
+2. Speak and watch the input level. **Pause** freezes the timer. **Resume** continues the same take. **Stop recording** releases the microphone.
+3. Listen to the preview, edit the title, type, or language, then choose **Upload recording**. The take stays in browser memory until you upload it. Closing or refreshing beforehand discards it.
+4. The upload uses the same size limit, normalization, job polling, and cache as a file upload. Expect **Media ready** upon success.
+
+The homepage features an original moving signal sculpture and a scroll-linked capture sequence. Pause the sculpture with its on-screen control. System reduced-motion settings present the static scene and skip decorative transitions. [Complete F2 source changes](docs/F2-source.md)
+
+**Optional browser test** · With Chrome installed and both servers running, run the following from the project root. The test uses a synthetic microphone, saves a short local test recording, and checks pause/resume, permission denial, motion controls, and the mobile layout.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install playwright==1.65.2
+.\.venv\Scripts\python.exe frontend\tests\recording_smoke.py
+```
+
+### Upload an existing file
 
 1. Install ffmpeg and ffprobe, start both servers, then choose **Upload a recording** on the homepage.
 2. Drop one MP3, WAV, M4A, MP4, WebM, or MKV file. Edit its title, recording type, and language preference. Auto-detect saves a preference for transcription in F4.
