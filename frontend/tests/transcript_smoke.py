@@ -98,9 +98,16 @@ def check_study(page):
     panel.get_by_role("combobox", name="Difficulty").select_option("medium")
     panel.get_by_role("button", name="Generate quiz").click()
     expect(panel.get_by_role("button", name="Next question")).to_be_disabled()
+    language = page.get_by_label("Notes & study language")
+    panel.get_by_role("radio").nth(1).check()
+    language.select_option("hi")
+    expect(panel.get_by_text("क्षेत्रफल", exact=True)).to_be_visible()
+    expect(panel.get_by_role("radio").nth(1)).to_be_checked()
     for i in range(5):
         panel.get_by_role("radio").nth(1 if i == 0 else 0).check()
         panel.get_by_role("button", name="Finish quiz" if i == 4 else "Next question").click()
+    expect(panel.get_by_role("heading", name="Score 4 / 5")).to_be_visible()
+    language.select_option("")
     expect(panel.get_by_role("heading", name="Score 4 / 5")).to_be_visible()
     panel.get_by_role("button", name="Review at 00:02").first.click()
     expect(page.locator("li[aria-current=time]")).to_be_visible()
@@ -111,8 +118,11 @@ def check_study(page):
     panel.get_by_role("button", name="Generate flashcards").click()
     panel.get_by_role("button", name="Flip card").click()
     expect(panel.get_by_text("Displacement per time.")).to_be_visible()
+    language.select_option("ta")
+    expect(panel.get_by_text("காலத்திற்கான இடப்பெயர்ச்சி.")).to_be_visible()
     panel.get_by_role("button", name="Know it", exact=True).click()
     expect(panel.get_by_text("1 known · 0 to review · 1 unrated")).to_be_visible()
+    language.select_option("")
     panel.get_by_role("button", name="Shuffle").click()
     expect(panel.get_by_text("Give the unit.")).to_be_visible()
     page.reload()
@@ -171,6 +181,30 @@ def sample_audio(settings, text, voice):
     if voice == "Puck":
         raise AIError("Gemini speech quota reached.")
     return recording()
+
+
+def sample_translation(settings, language, phrases):
+    if language == "te":
+        raise AIError("Gemini quota reached. Wait and retry generation.")
+    words = {"hi": {"Area": "क्षेत्रफल"}, "ta": {"Displacement per time.": "காலத்திற்கான இடப்பெயர்ச்சி."},
+             "bn": {"My formula": "আমার সূত্র", "Distance": "দূরত্ব"}}
+    return [words.get(language, {}).get(phrase, phrase) for phrase in phrases]
+
+
+def check_translation(page):
+    language = page.get_by_label("Notes & study language")
+    language.select_option("bn")
+    expect(page.get_by_role("heading", name="আমার সূত্র")).to_be_visible()
+    expect(page.locator("article[data-category=summary]").get_by_text("দূরত্ব")).to_be_visible()
+    formula = page.locator("article[data-category=formulas]")
+    expect(formula.locator(".katex")).to_be_visible()
+    formula.get_by_role("button", name="Seek to 00:02 for আমার সূত্র").click()
+    page.wait_for_function("Math.abs(document.querySelector('audio').currentTime - 2) < .1")
+    language.select_option("te")
+    expect(page.get_by_role("button", name="Retry translation")).to_be_visible()
+    expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
+    language.select_option("")
+    expect(formula.get_by_role("button", name="Edit section")).to_be_visible()
 
 
 def check_listen(page):
@@ -240,6 +274,7 @@ def check_notes(page, port):
     expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_listen(page)
+    check_translation(page)
     check_slides(page)
     check_chat(page)
     check_study(page)
@@ -360,6 +395,7 @@ def main():
                     patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
                     patch("app.pipeline.notes.compose", side_effect=sample_notes), \
                     patch("app.pipeline.listen.synthesize", side_effect=sample_audio), \
+                    patch("app.pipeline.translation.translate", side_effect=sample_translation), \
                     patch("app.pipeline.study.generate_material", side_effect=sample_study), \
                     patch("app.pipeline.chat.embed", side_effect=lambda settings, texts: [[1., 0.] for _ in texts]), \
                     patch("app.pipeline.chat.answer", side_effect=sample_chat), \
@@ -380,4 +416,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, notes, narration, WAV download, browser speech fallback, slides, study tools, chat and mobile layout.")
+    print("Passed capture, notes, translation, quiz scoring, flashcard ratings, narration, slides, study tools, chat and mobile layout.")

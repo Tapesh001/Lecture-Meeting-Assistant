@@ -1,4 +1,6 @@
 .desk-switch { max-width: 100%; flex-wrap: wrap; }
+.material-language { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; width: fit-content; font-weight: 600; margin-bottom: 1rem; }
+.material-language select { padding: .4rem .65rem; border: 1px solid #bbb5c9; border-radius: .45rem; background: white; color: #35264c; }
 .study-panel { min-width: 0; overflow-wrap: anywhere; }
 .study-heading, .study-actions, .study-nav, .study-settings { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .study-heading { color: #403468; margin-bottom: 1rem; }

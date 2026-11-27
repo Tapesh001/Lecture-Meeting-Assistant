@@ -4,11 +4,19 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F9 — Listen Mode**
+**Current milestone · F10 — Translation**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Study in another language
+
+Open a lecture or meeting and choose **Notes & study language**. Hindi, English, Tamil, Telugu, Bengali and Marathi are available. Open **Notes** to read the summary, sections and attached slide readings. In **Study**, the selection applies to the current quiz or flashcard deck. You can switch languages halfway through a quiz or after flipping a card. Your selected answers, review timestamps and card ratings stay attached to the same items.
+
+Translation uses the root `.env` settings `GEMINI_API_KEY` and `LLM_MODEL`. Restart FastAPI after changing them. The first request sends the visible activity’s saved material to Gemini in bounded batches. The prompt asks for the language’s usual script and retains familiar English technical terms where clearer. Equations in math delimiters, inline code and slide formulas are preserved by the backend. SQLite caches each translated section, question or card by its content, language and model.
+
+Select **Original** to edit your notes. After you save an edit, the next translation uses the new text. If a translation fails, the original stays available and **Retry translation** tries again. [Complete F10 source changes](docs/F10-source.md)
 
 ## Listen to your notes
 
@@ -184,9 +192,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **106 passed**. These tests cover lecture processing, study generation, chat, speech requests, cache reuse, note edits, retries and the Gemini SDK against a local server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **119 passed**. Coverage includes all six translation targets, edited notes, retries, cache reuse, formulas, lecture scoping and quiz answer mappings.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise playback, notes, WAV downloads, browser speech controls after a quota error, slides, study activities, chat citations, the general-explanation option and history isolation.
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise switching languages during a quiz, rating translated flashcards, reading translated notes, recovering from a quota error, playback, WAV downloads, slides, chat and history isolation.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

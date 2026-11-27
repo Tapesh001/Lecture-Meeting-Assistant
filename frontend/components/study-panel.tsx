@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { BookOpenCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "./use-translation";
 import { ExamQuestions, Flashcards, MindMap, Quiz, type Card, type Outline, type Paper, type Question, type Rating } from "./study-practice";
 
 const labels = { quiz: "Quiz", flashcards: "Flashcards", exam: "Exam questions", map: "Mind map" };
 type Tool = keyof typeof labels;
 type Book = { status: string; error: string | null; source_revision: number; ratings: Record<number, Rating>;
   material: { questions: Question[] } | { cards: Card[] } | { questions: Paper } | Outline | null };
-type Props = { base: string; active: boolean; ready: boolean; hasSpeech: boolean; revision: number;
+type Props = { base: string; language: string; active: boolean; ready: boolean; hasSpeech: boolean; revision: number;
   onReview: (seconds: number) => void };
 
 export function StudyPanel(props: Props) {
@@ -33,7 +34,7 @@ export function StudyPanel(props: Props) {
   </section>;
 }
 
-function Activity({ tool, url, active, ready, hasSpeech, revision, onReview }: Props & { tool: Tool; url: string }) {
+function Activity({ tool, url, active, language, ready, hasSpeech, revision, onReview }: Props & { tool: Tool; url: string }) {
   const [book, setBook] = useState<Book | null>(null);
   const [epoch, refresh] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -71,9 +72,12 @@ function Activity({ tool, url, active, ready, hasSpeech, revision, onReview }: P
       setError(err instanceof Error ? err.message : "Connection interrupted.");
     } finally { setSaving(false); }
   }
-  const material = book?.material;
   const busy = saving || book?.status === "working";
-  const stale = material && book.source_revision !== revision;
+  const translationUrl = language && book?.material && book.status !== "working" && (tool === "quiz" || tool === "flashcards")
+    ? url.replace("/study/", "/translation/") + (url.includes("?") ? "&" : "?") + "language=" + language + "&revision=" + book.source_revision : "";
+  const display = useTranslation(translationUrl, book?.material ?? null, active, () => refresh(n => n + 1));
+  const material = display.content;
+  const stale = book?.material && book.source_revision !== revision;
   return <div className="study-activity">
     {error && <p role="alert" className="notice">{error} <button onClick={() => { setError(""); refresh(n => n + 1); }}>Reload activity</button></p>}
     {book?.error && <p role="alert" className="notice">{book.error}</p>}
@@ -86,7 +90,8 @@ function Activity({ tool, url, active, ready, hasSpeech, revision, onReview }: P
       <Button disabled={!ready || !hasSpeech || busy} onClick={() => void write("POST")}>
         {stale ? "Update" : "Generate"} {labels[tool].toLowerCase()}</Button>
     </>}
-    {material && <div key={book.source_revision}>
+    {display.notice}
+    {material && book && <div key={book.source_revision} lang={display.translated ? language : undefined}>
       {tool === "quiz" && "questions" in material && <Quiz questions={material.questions as Question[]} onReview={onReview}/>}
       {"cards" in material && <Flashcards cards={material.cards} ratings={book.ratings} busy={busy}
         onRate={(card, rating) => void write("PATCH", { card, rating, source_revision: book.source_revision })}/>}

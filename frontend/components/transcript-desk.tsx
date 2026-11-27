@@ -32,6 +32,7 @@ export function TranscriptDesk({ id }: { id: string }) {
   const [duration, setDuration] = useState(0);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [language, setLanguage] = useState("");
   const [page, setPage] = useState<"transcript" | "notes" | "slides" | "study" | "chat" | "listen">("transcript");
   const seek = useRef<((seconds: number) => void) | null>(null);
 
@@ -87,6 +88,14 @@ export function TranscriptDesk({ id }: { id: string }) {
   return <>
     <h1>{data.title}</h1>
     <p className="intro">{languages[data.language] || data.language}</p>
+    <label className="material-language">Notes &amp; study language
+      <select value={language} onChange={event => setLanguage(event.target.value)}>
+        <option value="">Original</option>
+        <option value="hi">हिन्दी · Hindi</option><option value="en">English</option>
+        <option value="ta">தமிழ் · Tamil</option><option value="te">తెలుగు · Telugu</option>
+        <option value="bn">বাংলা · Bengali</option><option value="mr">मराठी · Marathi</option>
+      </select>
+    </label>
     <div className="desk-switch" role="group" aria-label="Lecture views">
       <button aria-pressed={page === "transcript"} onClick={() => setPage("transcript")}>Transcript</button>
       <button aria-pressed={page === "notes"} onClick={() => setPage("notes")}>Notes</button>
@@ -139,14 +148,14 @@ export function TranscriptDesk({ id }: { id: string }) {
           </>}
       </section>
       <div hidden={page !== "notes"}>
-        <NotePanel base={base} active={page === "notes"} ready={data.status === "ready"}
+        <NotePanel base={base} language={language} active={page === "notes"} ready={data.status === "ready"}
           transcriptRevision={data.revision} segments={data.segments} seek={seek}/>
       </div>
       <div hidden={page !== "slides"}>
         <SlidePanel base={base} active={page === "slides"} current={time} seek={seek}/>
       </div>
       <div hidden={page !== "study"}>
-        <StudyPanel base={base} active={page === "study"} ready={data.status === "ready"} hasSpeech={!!data.segments.length}
+        <StudyPanel base={base} language={language} active={page === "study"} ready={data.status === "ready"} hasSpeech={!!data.segments.length}
           revision={data.revision} onReview={seconds => { setSearch(""); setPage("transcript"); seek.current?.(seconds); }}/>
       </div>
       <div hidden={page !== "chat"}>

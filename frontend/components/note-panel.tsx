@@ -5,13 +5,14 @@ import { NoteText } from "@/components/note-text";
 import { SlideReading, type TimedSlide } from "@/components/slide-reading";
 import { Clock3, NotebookPen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "./use-translation";
 
 type Action = { task: string; owner: string; deadline: string };
 type Section = { category: string; title: string; line: number; points: string[]; actions: Action[]; source_revision: number; slides?: TimedSlide[] };
 type Book = { status: "idle" | "working" | "ready" | "failed"; revision: number; sections: Section[]; error: string | null; slides_working: boolean };
 type Draft = { index: number; revision: number; title: string; points: string; actions: Action[] };
 type Props = {
-  base: string; active: boolean; ready: boolean; transcriptRevision: number;
+  base: string; language: string; active: boolean; ready: boolean; transcriptRevision: number;
   segments: { start_time: number }[]; seek: RefObject<((seconds: number) => void) | null>;
 };
 const names: Record<string, string> = {
@@ -24,7 +25,7 @@ function timestamp(time: number) {
   return [Math.floor(time / 60), Math.floor(time % 60)].map(n => String(n).padStart(2, "0")).join(":");
 }
 
-export const NotePanel = memo(function NotePanel({ base, active, ready, transcriptRevision, segments, seek }: Props) {
+export const NotePanel = memo(function NotePanel({ base, language, active, ready, transcriptRevision, segments, seek }: Props) {
   const [book, setBook] = useState<Book | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState(false);
@@ -69,6 +70,9 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
     } finally { setSending(false); }
   }
   const working = sending || book?.status === "working";
+  const translationUrl = language && !draft && !working && book?.sections.length
+    ? base + "/translation/notes?language=" + language + "&revision=" + book.revision : "";
+  const display = useTranslation(translationUrl, book?.sections ?? null, active, () => reload(n => n + 1));
   const stale = book?.sections.some(s => s.source_revision !== transcriptRevision);
   function edit(section: Section, index: number) {
     setDraft({ index, title: section.title, points: section.points.join("\n"), revision: book!.revision,
@@ -103,7 +107,10 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
         if (window.confirm("Replace all sections, including your edits, using the current transcript?"))
           void write("POST", { revision: book!.revision });
       }}>Refresh all notes</button></div>}
-    {book?.sections.map((section, index) => {
+    {display.notice}
+    {language && draft && <p role="status">Finish editing the original to see the translation.</p>}
+    {display.translated && <p className="format-note">Select Original to edit these notes.</p>}
+    {book && display.content?.map((section, index) => {
       const at = segments[section.line - 1]?.start_time;
       return <article className="note-section" key={index} data-category={section.category}>
         <div className="note-source"><span>{names[section.category]}</span>
@@ -125,8 +132,8 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
           <div className="note-tools"><Button type="submit" disabled={working}>Save section</Button>
             <button type="button" disabled={working} onClick={() => setDraft(null)}>Cancel</button></div>
         </form> : <>
-          <h3>{section.title}</h3>
-          {!!section.points.length && <ul className="note-points">{section.points.map((point, i) =>
+          <h3 lang={display.translated ? language : undefined}>{section.title}</h3>
+          {!!section.points.length && <ul lang={display.translated ? language : undefined} className="note-points">{section.points.map((point, i) =>
             <li key={i}><NoteText text={point}/></li>)}</ul>}
           {section.actions.map((action, i) => <div className="note-action" key={i}>
             <strong>{action.task}</strong><dl><div><dt>Owner</dt><dd>{action.owner}</dd></div>
@@ -136,9 +143,9 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
             <button onClick={() => seek.current?.(slide.seconds)}>Slide at {timestamp(slide.seconds)}</button>
             <h4>{slide.reading.title}</h4><SlideReading reading={slide.reading}/>
           </aside>)}
-          <div className="note-tools"><button disabled={working || !!draft} onClick={() => edit(section, index)}>Edit section</button>
+          {!language && <div className="note-tools"><button disabled={working || !!draft} onClick={() => edit(section, index)}>Edit section</button>
             <button disabled={working || !!draft} onClick={() => void write("POST", { revision: book.revision, section: index })}>
-              <RotateCcw size={13}/> Regenerate section</button></div>
+              <RotateCcw size={13}/> Regenerate section</button></div>}
         </>}
       </article>;
     })}

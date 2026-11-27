@@ -10,7 +10,7 @@
 - [x] F7 — Study Tools
 - [x] F8 — Chat With the Lecture
 - [x] F9 — Listen Mode
-- [ ] F10 — Translation
+- [x] F10 — Translation
 - [ ] F11 — Library & Accounts
 - [ ] F12 — Export & Share
 - [ ] F13 — Polish & Deploy
