@@ -65,6 +65,19 @@ class LinkedVideo(SQLModel):
     label: str | None
 
 
+class Notebook(SQLModel, table=True):
+    lecture_id: str = Field(foreign_key="lecture.id", primary_key=True)
+    status: str = "working"
+    revision: int = 0
+    sections_json: str = "[]"
+    error: str | None = None
+
+
+class NoteCache(SQLModel, table=True):
+    digest: str = Field(primary_key=True)
+    result: str
+
+
 class JobView(SQLModel):
     id: str
     status: str

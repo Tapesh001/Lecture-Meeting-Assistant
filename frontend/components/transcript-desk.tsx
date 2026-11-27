@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TranscriptPlayer } from "@/components/transcript-player";
+import { NotePanel } from "@/components/note-panel";
 
 type Segment = { start_time: number; end_time: number; speaker: string; text: string };
 type Data = {
@@ -27,6 +28,7 @@ export function TranscriptDesk({ id }: { id: string }) {
   const [duration, setDuration] = useState(0);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [page, setPage] = useState<"transcript" | "notes">("transcript");
   const seek = useRef<((seconds: number) => void) | null>(null);
 
   useEffect(() => {
@@ -80,18 +82,22 @@ export function TranscriptDesk({ id }: { id: string }) {
   }
   return <>
     <h1>{data.title}</h1>
-    <p className="intro">Transcript · {languages[data.language] || data.language}</p>
+    <p className="intro">{languages[data.language] || data.language}</p>
+    <div className="desk-switch" role="group" aria-label="Lecture views">
+      <button aria-pressed={page === "transcript"} onClick={() => setPage("transcript")}>Transcript</button>
+      <button aria-pressed={page === "notes"} onClick={() => setPage("notes")}>Notes</button>
+    </div>
     <div className="transcript-layout">
       <aside className="panel playback"><h2>Playback</h2>
         {data.media_ready && <TranscriptPlayer base={base} youtube={data.youtube} video={data.video} seek={seek}
           onTime={setTime} onDuration={setDuration}/>}
-        {speakers.length > 0 && <><h3>Speakers</h3><div className="speaker-list">
+        {page === "transcript" && speakers.length > 0 && <><h3>Speakers</h3><div className="speaker-list">
           {speakers.map(speaker => <button key={speaker} type="button" disabled={!!draft}
             aria-label={"Rename " + speaker} onClick={() => setDraft({ kind: "speaker", speaker, value: speaker })}>
             {speaker} <span aria-hidden="true">✎</span></button>)}
         </div></>}
       </aside>
-      <section className="panel transcript-panel"><h2>Transcript</h2>
+      <section hidden={page !== "transcript"} className="panel transcript-panel"><h2>Transcript</h2>
         {alert}
         {data.error && <p role="alert" className="notice">{data.error}</p>}
         {data.status === "working" ? <p role="status">Transcribing speech… You can refresh this page.</p>
@@ -124,6 +130,10 @@ export function TranscriptDesk({ id }: { id: string }) {
             })}</ol>
           </>}
       </section>
+      <div hidden={page !== "notes"}>
+        <NotePanel base={base} active={page === "notes"} ready={data.status === "ready"}
+          transcriptRevision={data.revision} segments={data.segments} seek={seek}/>
+      </div>
     </div>
   </>;
 }

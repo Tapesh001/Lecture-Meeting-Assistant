@@ -4,11 +4,20 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F4 — Transcription**
+**Current milestone · F5 — Smart Notes & Summary**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Turn a transcript into notes
+
+1. Set `LLM_MODEL` in the root `.env` to a Gemini text model available to your account that supports structured JSON. Longer transcripts also need `FAST_MODEL`. Restart the API after changing these settings.
+2. Open an existing lecture or meeting with a completed transcript. Choose **Notes → Generate notes**. This sends the saved text, including transcript corrections, to Gemini.
+3. **Lecture** produces a 3–5 line TL;DR, timestamped topic notes, definitions, formulas rendered with KaTeX, examples, and points the teacher emphasized. **Meeting** produces an agenda, discussion, decisions, action items with owner and deadline, and open questions.
+4. Choose a timestamp to seek in the player. Choose **Edit section** to correct a heading, points, or an action item. **Regenerate section** replaces only the selected section. After a transcript change, **Refresh all notes** asks before replacing saved edits.
+
+Short transcripts go directly to `LLM_MODEL`. Above 24,000 serialized evidence characters, `FAST_MODEL` summarizes chunks first. Those summaries retain source line numbers and are cached in SQLite for retries and section regeneration. Empty transcripts skip generation. If generation fails, previous notes remain available. [Complete F5 source changes](docs/F5-source.md)
 
 ## Read and edit a transcript
 
@@ -136,9 +145,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **58 passed**. The offline tests cover media processing, overlapping transcript segments, playback ranges, editing conflicts, cache reuse, and the installed SDK’s requests to a local test server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **68 passed**. The offline tests cover media processing, transcription, lecture and meeting notes, cache reuse, editing conflicts, and the installed SDK’s requests to a local test server.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uploads a generated WAV to a temporary API and checks playback, search and saved edits with a simulated Gemini response.
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uses a temporary API and simulated Gemini responses to check transcript playback, formula rendering, timestamp links, section editing and regeneration, and meeting action items.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

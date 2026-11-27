@@ -1,0 +1,28 @@
+.desk-switch { display: inline-flex; gap: .2rem; border-radius: 2rem; padding: .23rem; margin-top: .8rem; background: #e8e6f1; }
+.desk-switch button { padding: .4rem .95rem; border-radius: inherit; color: #464056; }
+.desk-switch [aria-pressed=true] { background: #302647; color: white; }
+.transcript-layout > [hidden] { display: none; }
+.notebook { min-width: 0; overflow-wrap: anywhere; }
+.note-heading, .note-source, .note-tools, .note-tools button, .note-source button { display: flex; align-items: center; gap: .55rem; }
+.note-heading { color: #403468; margin-bottom: 1rem; }
+.note-source { justify-content: space-between; gap: 1rem; font: 600 .77rem/1.35 ui-monospace, monospace; color: #51445d; }
+.note-source button { border: 1px solid currentColor; padding: .3rem .6rem; border-radius: 2rem; white-space: nowrap; }
+.note-section { padding: 1.2rem 0; border-bottom: 1px solid #dcd8e8; }
+.note-section:last-child { border-bottom: 0; }
+.note-section[data-category=summary], .note-section[data-category=agenda] { padding: 1.2rem; border-radius: .9rem; background: #f1eef9; border-color: transparent; }
+.note-section h3 { margin: .65rem 0; font-size: clamp(1.2rem, 2.5vw, 1.55rem); line-height: 1.15; letter-spacing: -.035em; font-weight: 650; }
+.note-points { list-style: disc; padding-left: 1.22rem; margin: .65rem 0; }
+.note-points li + li { margin-top: .45rem; }
+.note-points .katex-display, .note-points .katex { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.note-tools { flex-wrap: wrap; margin-top: .85rem; gap: 1rem; }
+.note-tools button:not([type=submit]), .notes-stale button, .note-editor button[type=button], .notebook .notice button { color: #503a91; text-decoration: underline; text-underline-offset: 3px; }
+.note-tools button:disabled { opacity: .55; }
+.note-action { border-block-start: 1px solid #dedbe7; padding-block: .6rem; }
+.note-action dl { display: flex; gap: 1.4rem; flex-wrap: wrap; }
+.note-action dt { font-size: .78rem; }
+.note-editor { display: grid; gap: .7rem; margin-top: .7rem; }
+.note-editor label { display: grid; gap: .3rem; font-weight: 600; }
+.note-editor input, .note-editor textarea { width: 100%; min-width: 0; font-weight: 400; padding: .5rem; background: white; border: 1px solid #b7b0c3; border-radius: .45rem; }
+.note-editor fieldset, .notes-stale { padding: .8rem; border: 1px solid #d4cede; border-radius: .5rem; }
+.note-editor fieldset label { text-transform: capitalize; }
+@media (prefers-reduced-motion: no-preference) { .note-heading, .note-section { animation: enter-view .32s var(--ease) backwards; } }

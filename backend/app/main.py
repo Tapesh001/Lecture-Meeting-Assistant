@@ -6,8 +6,8 @@ from sqlmodel import SQLModel, Session, select
 
 from app.config import Settings
 from app.db import engine
-from app.models import Job, Transcript
-from app.routes import jobs, lectures, transcripts, uploads, youtube
+from app.models import Job, Notebook, Transcript
+from app.routes import jobs, lectures, notes, transcripts, uploads, youtube
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -26,10 +26,13 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             for item in db.exec(select(Transcript).where(Transcript.status == "working")):
                 item.status = "failed"
                 item.error = "Transcription was interrupted. Generate again to resume."
+            for book in db.exec(select(Notebook).where(Notebook.status == "working")):
+                book.status = "failed"
+                book.error = "Note generation was interrupted. Try generating again."
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.4.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.5.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
@@ -40,6 +43,7 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
     app.include_router(jobs.router)
     app.include_router(lectures.router)
     app.include_router(transcripts.router)
+    app.include_router(notes.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

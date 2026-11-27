@@ -5,7 +5,7 @@
 - [x] F2 — Live Recording in the Browser
 - [x] F3 — YouTube Link Input
 - [x] F4 — Transcription
-- [ ] F5 — Smart Notes & Summary
+- [x] F5 — Smart Notes & Summary
 - [ ] F6 — Slide & Visual Understanding
 - [ ] F7 — Study Tools
 - [ ] F8 — Chat With the Lecture

@@ -14,6 +14,7 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.ai.stt import Segment
+from app.ai.notes import Action, GROUPS, Section
 from app.config import Settings
 from app.db import open_database
 from app.main import create_app
@@ -29,6 +30,63 @@ def recording():
         audio.setparams((1, 2, 16000, 0, "NONE", ""))
         audio.writeframes(bytes(16000 * 2 * 5))
     return data.getvalue()
+
+
+def sample_notes(settings, kind, evidence, target=None):
+    categories = [target["category"]] if target else GROUPS[kind]
+    titles = {"formulas": "Velocity", "actions": "Follow-up"}
+    sections = []
+    for category in categories:
+        points = ["Distance", "Time", "Velocity"] if category == "summary" else []
+        if category == "formulas":
+            points = ["Average velocity is $v=d/t$."]
+        actions = [Action(task="Measure distance", owner="Asha", deadline="Friday")] if category == "actions" else []
+        sections.append(Section(category=category, title="Revised" if target else titles.get(category, category),
+                                line=2, points=points, actions=actions))
+    return sections
+
+
+def check_notes(page, port):
+    page.get_by_role("button", name="Notes", exact=True).click()
+    page.get_by_role("button", name="Generate notes", exact=True).click()
+    formula = page.locator("article[data-category=formulas]")
+    expect(formula.locator(".katex")).to_be_visible(timeout=15000)
+    formula.get_by_role("button", name="Seek to 00:02 for Velocity").click()
+    page.wait_for_function("Math.abs(document.querySelector('audio').currentTime - 2) < .1")
+    formula.get_by_role("button", name="Edit section").click()
+    formula.get_by_role("textbox", name="Heading").fill("My formula")
+    formula.get_by_role("button", name="Save section").click()
+    expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
+    topic = page.locator("article[data-category=topic]")
+    topic.get_by_role("button", name="Regenerate section").click()
+    expect(topic.get_by_role("heading", name="Revised")).to_be_visible()
+    page.reload()
+    page.get_by_role("button", name="Notes", exact=True).click()
+    expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Transcript", exact=True).click()
+    page.get_by_label("Edit line 1").click()
+    page.get_by_label("Transcript text", exact=True).fill("One more correction")
+    page.get_by_role("button", name="Save change").click()
+    expect(page.get_by_text("One more correction", exact=True)).to_be_visible()
+    page.get_by_role("button", name="Notes", exact=True).click()
+    expect(page.get_by_role("button", name="Refresh all notes")).to_be_visible()
+
+    # The same source can also back an independent meeting with structured actions.
+    receipt = page.request.post(f"http://127.0.0.1:{port}/api/uploads?kind=meeting&language=en",
+                                data=recording(), headers={"X-File-Name": "meeting.wav", "Content-Type": "application/octet-stream"})
+    assert receipt.status == 202
+    lecture = receipt.json()["lecture_id"]
+    assert page.request.post(f"http://127.0.0.1:{port}/api/lectures/{lecture}/transcript").status == 202
+    page.goto(BASE + "/lectures/" + lecture)
+    page.get_by_role("button", name="Notes", exact=True).click()
+    page.get_by_role("button", name="Generate notes", exact=True).click()
+    actions = page.locator("article[data-category=actions]")
+    expect(actions.get_by_text("Measure distance", exact=True)).to_be_visible()
+    actions.get_by_role("button", name="Edit section").click()
+    actions.get_by_role("textbox", name="owner").fill("Mira")
+    actions.get_by_role("button", name="Save section").click()
+    expect(actions.get_by_text("Mira", exact=True)).to_be_visible()
 
 
 def check(browser, port):
@@ -70,6 +128,7 @@ def check(browser, port):
     page.reload()
     expect(page.get_by_role("button", name="00:02 Asha Corrected answer")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_notes(page, port)
     assert not errors, errors
     page.close()
 
@@ -102,7 +161,7 @@ def check_youtube(browser, port):
 
 def main():
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        settings = Settings(_env_file=None, upload_dir=Path(folder) / "media", stt_model="offline-test")
+        settings = Settings(_env_file=None, upload_dir=Path(folder) / "media", stt_model="offline-test", llm_model="offline-test")
         engine = open_database(Path(folder) / "test.db")
         sock.bind(("127.0.0.1", 0))
         server = uvicorn.Server(uvicorn.Config(create_app(settings, engine), log_level="error"))
@@ -115,7 +174,8 @@ def main():
                 time.sleep(.05)
             assert server.started, "Temporary API failed to start"
             with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
-                    patch("app.routes.youtube.describe_youtube", return_value="Sample video"), sync_playwright() as pw:
+                    patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
+                    patch("app.pipeline.notes.compose", side_effect=sample_notes), sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome", headless=True)
                 try:
                     check(browser, sock.getsockname()[1])
@@ -130,4 +190,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed upload, transcription, seek, playback highlighting, search, edits, refresh and mobile layout.")
+    print("Passed capture, transcription, playback, lecture and meeting notes, math, editing, regeneration and mobile layout.")
