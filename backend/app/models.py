@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from sqlalchemy import UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -63,6 +64,27 @@ class TranscribedChunk(SQLModel, table=True):
 class LinkedVideo(SQLModel):
     url: str
     label: str | None
+
+
+class SlideSource(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("lecture_id", "digest"),)
+    id: str = Field(default_factory=new_id, primary_key=True)
+    lecture_id: str = Field(foreign_key="lecture.id", index=True)
+    digest: str
+    kind: str
+    name: str
+    path: str
+    status: str = "working"
+    error: str | None = None
+
+
+class Slide(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    source_id: str = Field(foreign_key="slidesource.id", index=True)
+    number: int
+    seconds: float | None = None
+    path: str
+    analysis: str | None = None
 
 
 class Notebook(SQLModel, table=True):

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     tts_model: str = ""
     max_upload_mb: int = Field(default=250, gt=0)
     chunk_seconds: int = Field(default=600, gt=0)
+    slide_interval_seconds: int = Field(default=30, gt=0)
     overlap_seconds: int = Field(default=5, ge=0)
     upload_dir: Path = PROJECT_ROOT / "uploads"
 

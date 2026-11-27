@@ -1,16 +1,14 @@
 "use client";
 
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
-import Markdown from "react-markdown";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
+import { NoteText } from "@/components/note-text";
+import { SlideReading, type TimedSlide } from "@/components/slide-reading";
 import { Clock3, NotebookPen, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import "katex/dist/katex.min.css";
 
 type Action = { task: string; owner: string; deadline: string };
-type Section = { category: string; title: string; line: number; points: string[]; actions: Action[]; source_revision: number };
-type Book = { status: "idle" | "working" | "ready" | "failed"; revision: number; sections: Section[]; error: string | null };
+type Section = { category: string; title: string; line: number; points: string[]; actions: Action[]; source_revision: number; slides?: TimedSlide[] };
+type Book = { status: "idle" | "working" | "ready" | "failed"; revision: number; sections: Section[]; error: string | null; slides_working: boolean };
 type Draft = { index: number; revision: number; title: string; points: string; actions: Action[] };
 type Props = {
   base: string; active: boolean; ready: boolean; transcriptRevision: number;
@@ -24,11 +22,6 @@ const names: Record<string, string> = {
 
 function timestamp(time: number) {
   return [Math.floor(time / 60), Math.floor(time % 60)].map(n => String(n).padStart(2, "0")).join(":");
-}
-
-function NoteText({ text }: { text: string }) {
-  return <Markdown skipHtml remarkPlugins={[remarkMath]} rehypePlugins={[[rehypeKatex, { trust: false, maxExpand: 300 }]]}
-    disallowedElements={["img", "a"]} unwrapDisallowed>{text}</Markdown>;
 }
 
 export const NotePanel = memo(function NotePanel({ base, active, ready, transcriptRevision, segments, seek }: Props) {
@@ -52,7 +45,7 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
         const result: Book = await res.json();
         if (controller.signal.aborted || turn !== generation.current) return;
         setBook(result); setError("");
-        if (result.status === "working") timer = setTimeout(read, 1000);
+        if (result.status === "working" || result.slides_working) timer = setTimeout(read, 1000);
       } catch {
         if (!controller.signal.aborted) setError("Could not load notes. Check the local API and reload.");
       }
@@ -70,7 +63,7 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
       const result = await res.json();
       if (!res.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Check the fields and try again.");
       setBook(result); setDraft(null);
-      if (result.status === "working") reload(n => n + 1);
+      if (result.status === "working" || result.slides_working) reload(n => n + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Connection interrupted.");
     } finally { setSending(false); }
@@ -139,6 +132,10 @@ export const NotePanel = memo(function NotePanel({ base, active, ready, transcri
             <strong>{action.task}</strong><dl><div><dt>Owner</dt><dd>{action.owner}</dd></div>
               <div><dt>Deadline</dt><dd>{action.deadline}</dd></div></dl></div>)}
           {!section.points.length && !section.actions.length && <p>Not mentioned in this recording.</p>}
+          {section.slides?.map(slide => <aside key={slide.id} className="note-slide">
+            <button onClick={() => seek.current?.(slide.seconds)}>Slide at {timestamp(slide.seconds)}</button>
+            <h4>{slide.reading.title}</h4><SlideReading reading={slide.reading}/>
+          </aside>)}
           <div className="note-tools"><button disabled={working || !!draft} onClick={() => edit(section, index)}>Edit section</button>
             <button disabled={working || !!draft} onClick={() => void write("POST", { revision: book.revision, section: index })}>
               <RotateCcw size={13}/> Regenerate section</button></div>

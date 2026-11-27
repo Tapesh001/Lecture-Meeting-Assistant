@@ -4,11 +4,21 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F5 — Smart Notes & Summary**
+**Current milestone · F6 — Slide & Visual Understanding**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Read the slides alongside a recording
+
+1. Set `GEMINI_API_KEY` and `VISION_MODEL` in the root `.env`. Choose a Gemini model available to your account that accepts images and structured JSON. Restart the API after changing settings.
+2. Open the lecture page and select **Slides**. For a prepared local video, choose **Extract video slides**. FFmpeg selects scene changes and periodically samples quiet stretches. The default sampling interval is 30 seconds, configurable through `SLIDE_INTERVAL_SECONDS`. A perceptual hash and a colour comparison discard near-identical frames.
+3. Choose **Upload images or PDF** to add PNG, JPEG, WebP, or a PDF deck to any recording. PDF pages appear in their original order. The gallery displays titles, text, bullets, visual descriptions and formulas. Click a preview to open the full image.
+4. Video frames have recorded timestamps. To link an uploaded page, enter seconds or choose **Use player time → Save time**. Clear the field and save to unlink it. **Jump to** seeks the recording.
+5. Under **Notes**, linked slides appear alongside the corresponding topic or meeting discussion. Your edited note text is preserved. Completed readings are cached, and **Retry analysis** resumes an interrupted source.
+
+Slide extraction and PDF rendering run locally. Choosing extraction or upload sends the selected frame images to Gemini for analysis. [Complete F6 source changes](docs/F6-source.md)
 
 ## Turn a transcript into notes
 
@@ -145,7 +155,7 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **68 passed**. The offline tests cover media processing, transcription, lecture and meeting notes, cache reuse, editing conflicts, and the installed SDK’s requests to a local test server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **78 passed**. These tests include scene changes, periodic sampling, near-duplicate frames, PDF rendering, interrupted analysis, note alignment, and the installed Gemini SDK against a local test server.
 
 With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uses a temporary API and simulated Gemini responses to check transcript playback, formula rendering, timestamp links, section editing and regeneration, and meeting action items.
 

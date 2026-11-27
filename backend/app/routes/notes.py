@@ -3,10 +3,10 @@ import json
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import text
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.ai.notes import Action, Section, Text
-from app.models import Lecture, Notebook, Transcript
+from app.models import Lecture, Notebook, Slide, SlideSource, Transcript
 from app.pipeline.notes import generate, packed, validate_section
 
 router = APIRouter(prefix="/api/lectures/{lecture_id}/notes")
@@ -25,9 +25,26 @@ class Edit(BaseModel):
     actions: list[Action]
 
 
-def view(book):
+def view(db, book):
+    sections = json.loads(book.sections_json) if book else []
+    working = False
+    if sections:
+        transcript = db.get(Transcript, book.lecture_id)
+        rows = json.loads(transcript.segments_json)
+        anchors = sorted((rows[s["line"] - 1]["start_time"], i) for i, s in enumerate(sections)
+                         if s["category"] in {"topic", "discussion"} and 1 <= s["line"] <= len(rows))
+        working = db.exec(select(SlideSource.id).where(SlideSource.lecture_id == book.lecture_id,
+                          SlideSource.status == "working")).first() is not None
+        frames = db.exec(select(Slide).join(SlideSource).where(SlideSource.lecture_id == book.lecture_id,
+                         Slide.seconds.is_not(None), Slide.analysis.is_not(None)).order_by(Slide.seconds, Slide.number))
+        # Attach visual evidence at read time so saved headings, edits and revisions stay intact.
+        for frame in frames:
+            if anchors:
+                index = next((i for t, i in reversed(anchors) if t <= frame.seconds), anchors[0][1])
+                sections[index].setdefault("slides", []).append({"id": frame.id, "seconds": frame.seconds,
+                                                                "reading": json.loads(frame.analysis)})
     return {"status": book.status if book else "idle", "revision": book.revision if book else 0,
-            "error": book.error if book else None, "sections": json.loads(book.sections_json) if book else []}
+            "error": book.error if book else None, "sections": sections, "slides_working": working}
 
 
 def claim(db, lecture_id, revision):
@@ -48,7 +65,7 @@ def read(lecture_id: str, request: Request):
     with Session(request.app.state.engine) as db:
         if not db.get(Lecture, lecture_id):
             raise HTTPException(404, "Lecture not found.")
-        return view(db.get(Notebook, lecture_id))
+        return view(db, db.get(Notebook, lecture_id))
 
 
 @router.post("", status_code=202)
@@ -67,14 +84,14 @@ def start(lecture_id: str, body: Generate, request: Request, background: Backgro
         if body.section is not None and body.section >= len(previous):
             raise HTTPException(404, "Note section not found.")
         if body.section is None and previous and all(s["source_revision"] == transcript.revision for s in previous):
-            return view(book)
+            return view(db, book)
         book.status, book.error = "working", None
         db.add(book)
         kind = db.get(Lecture, lecture_id).type
         db.commit()
         background.add_task(generate, engine, request.app.state.settings, lecture_id, kind,
                             transcript.revision, rows, previous, body.section)
-        return view(book)
+        return view(db, book)
 
 
 @router.patch("")
@@ -95,4 +112,4 @@ def edit(lecture_id: str, body: Edit, request: Request):
         book.revision += 1
         db.commit()
         db.refresh(book)
-        return view(book)
+        return view(db, book)

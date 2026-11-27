@@ -10,10 +10,12 @@ from threading import Thread
 from unittest.mock import patch
 
 import uvicorn
+from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.ai.stt import Segment
+from app.ai.vision import SlideReading
 from app.ai.notes import Action, GROUPS, Section
 from app.config import Settings
 from app.db import open_database
@@ -46,6 +48,32 @@ def sample_notes(settings, kind, evidence, target=None):
     return sections
 
 
+def check_slides(page):
+    page.get_by_role("button", name="Slides", exact=True).click()
+    image = Image.new("RGB", (480, 270), "white")
+    draw = ImageDraw.Draw(image)
+    draw.text((25, 25), "Velocity", fill="black", font_size=32)
+    draw.text((25, 110), "v = d / t", fill="navy", font_size=28)
+    deck = io.BytesIO()
+    image.save(deck, "PDF", save_all=True, append_images=[Image.new("RGB", (480, 270), "lightblue")])
+    page.get_by_label("Slide files").set_input_files({"name": "Velocity.pdf", "mimeType": "application/pdf",
+                                                       "buffer": deck.getvalue()})
+    cards = page.locator(".slide-card")
+    expect(cards).to_have_count(2, timeout=18000)
+    first = cards.first
+    expect(first.locator(".katex")).to_be_visible()
+    assert first.locator("img").evaluate("img => img.complete && img.naturalWidth > 0")
+    first.get_by_label("Recording time (seconds)").fill("3")
+    first.get_by_role("button", name="Save time").click()
+    first.get_by_role("button", name="Jump to 00:03").click()
+    page.wait_for_function("Math.abs(document.querySelector('audio').currentTime - 3) < .1")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("button", name="Notes", exact=True).click()
+    evidence = page.locator("article[data-category=topic] .note-slide")
+    expect(evidence.get_by_role("button", name="Slide at 00:03")).to_be_visible()
+    expect(evidence.get_by_text("Distance over time")).to_be_visible()
+
+
 def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
@@ -64,6 +92,7 @@ def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_slides(page)
     page.get_by_role("button", name="Transcript", exact=True).click()
     page.get_by_label("Edit line 1").click()
     page.get_by_label("Transcript text", exact=True).fill("One more correction")
@@ -175,7 +204,9 @@ def main():
             assert server.started, "Temporary API failed to start"
             with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
                     patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
-                    patch("app.pipeline.notes.compose", side_effect=sample_notes), sync_playwright() as pw:
+                    patch("app.pipeline.notes.compose", side_effect=sample_notes), \
+                    patch("app.pipeline.slides.read_slide", return_value=SlideReading(title="Velocity",
+                          text="Distance over time", bullets=[], visual="", formulas=["v=d/t"])), sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome", headless=True)
                 try:
                     check(browser, sock.getsockname()[1])
@@ -190,4 +221,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, transcription, playback, lecture and meeting notes, math, editing, regeneration and mobile layout.")
+    print("Passed capture, playback, notes, PDF slide upload, gallery, timestamp linking, formulas and mobile layout.")

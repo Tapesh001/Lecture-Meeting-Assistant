@@ -2,6 +2,7 @@ import { AudioLines } from "lucide-react";
 import { TranscriptDesk } from "@/components/transcript-desk";
 import "./transcript.css";
 import "./notes.css";
+import "./slides.css";
 
 export default async function LecturePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

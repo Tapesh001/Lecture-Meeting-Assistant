@@ -180,7 +180,7 @@ def test_native_sdk_serializes_both_schemas():
             settings = Settings(_env_file=None, fast_model="local-fast", llm_model="local-llm")
             def local_client(*args, **kwargs):
                 return genai.Client(api_key="offline", http_options={"base_url": f"http://127.0.0.1:{server.server_port}"})
-            with patch("app.ai.notes.create_client", side_effect=local_client):
+            with patch("app.ai.client.create_client", side_effect=local_client):
                 facts = summarize(settings, "meeting", ROWS)
                 assert compose(settings, "meeting", [f.model_dump() for f in facts])[3].actions[0].owner == "Asha"
         finally:

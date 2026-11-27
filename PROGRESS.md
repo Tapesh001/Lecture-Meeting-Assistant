@@ -6,7 +6,7 @@
 - [x] F3 — YouTube Link Input
 - [x] F4 — Transcription
 - [x] F5 — Smart Notes & Summary
-- [ ] F6 — Slide & Visual Understanding
+- [x] F6 — Slide & Visual Understanding
 - [ ] F7 — Study Tools
 - [ ] F8 — Chat With the Lecture
 - [ ] F9 — Listen Mode
