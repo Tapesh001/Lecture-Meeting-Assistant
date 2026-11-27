@@ -1,0 +1,17 @@
+# Local settings and recordings
+.env
+.env.*
+!.env.example
+uploads/
+*.db
+*.db-*
+*.sqlite*
+# Generated dependencies, builds and caches
+.venv/
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tsbuildinfo
+*.log
