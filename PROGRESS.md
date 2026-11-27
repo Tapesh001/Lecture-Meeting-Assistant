@@ -9,7 +9,7 @@
 - [x] F6 — Slide & Visual Understanding
 - [x] F7 — Study Tools
 - [x] F8 — Chat With the Lecture
-- [ ] F9 — Listen Mode
+- [x] F9 — Listen Mode
 - [ ] F10 — Translation
 - [ ] F11 — Library & Accounts
 - [ ] F12 — Export & Share

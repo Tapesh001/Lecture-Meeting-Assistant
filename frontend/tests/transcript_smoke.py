@@ -16,6 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.ai.stt import Segment
 from app.ai.chat import Answer, SupportedPoint
+from app.ai.client import AIError
 from app.ai.study import Deck, Exam, MindMap, Quiz
 from app.ai.vision import SlideReading
 from app.ai.notes import Action, GROUPS, Section
@@ -166,6 +167,60 @@ def check_chat(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def sample_audio(settings, text, voice):
+    if voice == "Puck":
+        raise AIError("Gemini speech quota reached.")
+    return recording()
+
+
+def check_listen(page):
+    page.get_by_role("button", name="Listen", exact=True).click()
+    panel = page.get_by_role("region", name="Listen mode")
+    expect(panel.get_by_label("Notes section").locator("option:checked")).to_have_text("summary")
+    panel.get_by_label("Notes section").select_option(label="My formula")
+    panel.get_by_label("Playback speed").select_option("1.5")
+    panel.get_by_role("button", name="Listen to section").click()
+    audio = panel.get_by_label("Section narration")
+    expect(audio).to_be_visible()
+    page.wait_for_function("document.querySelector('[aria-label=\"Section narration\"]').readyState >= 1")
+    assert audio.evaluate("e => e.playbackRate") == 1.5
+    audio.evaluate("e => e.pause()")
+    assert audio.evaluate("e => e.paused")
+    panel.get_by_label("Playback speed").select_option("0.75")
+    assert audio.evaluate("e => e.playbackRate") == .75
+    with page.expect_download() as download:
+        panel.get_by_role("link", name="Download WAV").click()
+    assert download.value.path().read_bytes() == recording()
+
+    # Headless Chrome may have no installed voices. Observe the browser speech calls deterministically.
+    page.evaluate("""() => {
+      const speech = Object.assign(new EventTarget(), {
+        paused: false, getVoices: () => [],
+        speak(u) { window.lastSpoken = { text: u.text, rate: u.rate }; },
+        pause() { this.paused = true; }, resume() { this.paused = false; },
+        cancel() { window.cancelledSpeech = true; }
+      });
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: speech });
+    }""")
+    panel.get_by_label("Gemini voice").select_option("Puck")
+    panel.get_by_role("button", name="Listen to section").click()
+    pause = panel.get_by_role("button", name="Pause browser voice")
+    expect(pause).to_be_visible()
+    assert page.evaluate("lastSpoken.rate === .75 && lastSpoken.text.includes('My formula')")
+    expect(panel.get_by_text("Gemini speech quota reached.")).to_be_visible()
+    expect(panel.get_by_role("link", name="Download WAV")).to_have_count(0)
+    pause.click()
+    assert page.evaluate("speechSynthesis.paused")
+    panel.get_by_role("button", name="Resume browser voice").click()
+    assert not page.evaluate("speechSynthesis.paused")
+    panel.get_by_label("Playback speed").select_option("2")
+    assert page.evaluate("lastSpoken.rate === 2")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.evaluate("window.cancelledSpeech = false")
+    page.get_by_role("button", name="Notes", exact=True).click()
+    assert page.evaluate("window.cancelledSpeech")
+
+
 def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
@@ -184,6 +239,7 @@ def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    check_listen(page)
     check_slides(page)
     check_chat(page)
     check_study(page)
@@ -287,7 +343,8 @@ def check_youtube(browser, port):
 
 def main():
     with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        settings = Settings(_env_file=None, upload_dir=Path(folder) / "media", stt_model="offline-test", llm_model="offline-test")
+        settings = Settings(_env_file=None, upload_dir=Path(folder) / "media", stt_model="offline-test",
+                            llm_model="offline-test", tts_model="offline-test")
         engine = open_database(Path(folder) / "test.db")
         sock.bind(("127.0.0.1", 0))
         server = uvicorn.Server(uvicorn.Config(create_app(settings, engine), log_level="error"))
@@ -302,6 +359,7 @@ def main():
             with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
                     patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
                     patch("app.pipeline.notes.compose", side_effect=sample_notes), \
+                    patch("app.pipeline.listen.synthesize", side_effect=sample_audio), \
                     patch("app.pipeline.study.generate_material", side_effect=sample_study), \
                     patch("app.pipeline.chat.embed", side_effect=lambda settings, texts: [[1., 0.] for _ in texts]), \
                     patch("app.pipeline.chat.answer", side_effect=sample_chat), \
@@ -322,4 +380,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, notes, slides, study tools, chat citations, general explanations, history isolation and mobile layout.")
+    print("Passed capture, notes, narration, WAV download, browser speech fallback, slides, study tools, chat and mobile layout.")

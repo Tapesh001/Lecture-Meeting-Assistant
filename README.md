@@ -4,11 +4,19 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F8 — Chat With the Lecture**
+**Current milestone · F9 — Listen Mode**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Listen to your notes
+
+Open a lecture or meeting with saved notes and choose **Listen**. The summary is selected first. Choose a section and a voice, then select **Listen to section**. Use the audio player to pause or seek, change the speed from 0.75× to 2×, or choose **Download WAV** to keep the original-speed recording. **Read along** shows the text being spoken, including any meeting actions and slide readings attached to that section.
+
+For Gemini narration, set `GEMINI_API_KEY` and `TTS_MODEL` in the root `.env` and restart the backend. Choose a speech model available to your account through the Gemini Interactions API. LectureLens sends the selected section in chunks. It caches completed audio under `uploads/narration` by text, voice and model, so replaying a section or retrying a partially completed request can reuse recordings.
+
+If Gemini is unavailable or its quota is exhausted, the Listen panel switches to the browser’s speech engine. Available voices depend on the device. If autoplay is blocked, select **Play browser voice**. Browser narration supports playback only. **Retry Gemini audio** prepares a downloadable WAV once the service is available. [Complete F9 source changes](docs/F9-source.md) · [Gemini speech guide](https://ai.google.dev/gemini-api/docs/speech-generation)
 
 ## Chat with a lecture
 
@@ -176,9 +184,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **98 passed**. These tests cover lecture processing, study generation, chat retrieval, citation validation, scoped history, retries and the Gemini SDK against a local server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **106 passed**. These tests cover lecture processing, study generation, chat, speech requests, cache reuse, note edits, retries and the Gemini SDK against a local server.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated Gemini responses exercise playback, notes, slides, study activities, chat citations, the general-explanation option and history isolation.
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise playback, notes, WAV downloads, browser speech controls after a quota error, slides, study activities, chat citations, the general-explanation option and history isolation.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

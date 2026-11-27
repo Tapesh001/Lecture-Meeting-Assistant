@@ -1,0 +1,13 @@
+.listen-panel { min-width: 0; display: grid; gap: 1rem; }
+.listen-heading, .listen-settings, .browser-reader { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.listen-heading { color: #403468; }
+.listen-panel label { display: grid; gap: .3rem; font-size: .9rem; font-weight: 600; min-width: 0; }
+.listen-panel select { max-width: 100%; background: white; border: 1px solid #bcb4c9; border-radius: .45rem; padding: .4rem .65rem; }
+.listen-panel button { justify-self: start; }
+.listen-result { display: grid; gap: .65rem; justify-items: start; }
+.listen-result audio { width: 100%; }
+.listen-link, .listen-result a { color: #513d8a; text-underline-offset: 3px; text-decoration: underline; }
+.listen-panel summary { cursor: pointer; color: #49366c; font-weight: 600; }
+.listen-script { white-space: pre-wrap; overflow-wrap: anywhere; border-inline-start: 2px solid #b1a5cd; padding-inline-start: .8rem; margin-block: .65rem; }
+.listen-hint { color: #51495d; font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) { .listen-result, .browser-reader { animation: enter-view .25s var(--ease) backwards; } }

@@ -7,7 +7,7 @@ from sqlmodel import SQLModel, Session, select
 from app.config import Settings
 from app.db import engine
 from app.models import ChatTurn, Job, Notebook, SlideSource, StudySet, Transcript
-from app.routes import chat, jobs, lectures, notes, slides, study, transcripts, uploads, youtube
+from app.routes import chat, jobs, lectures, listen, notes, slides, study, transcripts, uploads, youtube
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -41,7 +41,7 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.8.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.9.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
@@ -56,6 +56,7 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
     app.include_router(slides.router)
     app.include_router(study.router)
     app.include_router(chat.router)
+    app.include_router(listen.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:
