@@ -4,11 +4,19 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F7 — Study Tools**
+**Current milestone · F8 — Chat With the Lecture**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Chat with a lecture
+
+Open a recording and choose **Chat**. Ask a question about its transcript, edited notes, or analyzed slides. Each grounded answer point includes a quote from a retrieved passage. Click the timestamp to seek in the player. An uploaded slide without a timestamp links to its image.
+
+Set `GEMINI_API_KEY`, `LLM_MODEL`, and `EMBEDDING_MODEL` in the root `.env`, then restart FastAPI. Choose an embedding model available to your Gemini account. Chat sends the question and source passages to Gemini. The first question builds vectors for the lecture’s current material. SQLite caches those vectors for future questions. On subsequent requests, edits enter retrieval and superseded passages drop out.
+
+Chat ranks passages from the open lecture and sends up to six matches to the answer model. When the material cannot answer a question, **Get a general explanation** requests a separate response labeled **Not from this lecture**. Conversations and their original citations survive a refresh. [Complete F8 source changes](docs/F8-source.md) · [Gemini embeddings guide](https://ai.google.dev/gemini-api/docs/embeddings)
 
 ## Study from a recording
 
@@ -168,9 +176,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **89 passed**. These tests cover recording and slide processing, notes, study generation, quiz citations, flashcard persistence, interrupted jobs, and the installed Gemini SDK against a local test server.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **98 passed**. These tests cover lecture processing, study generation, chat retrieval, citation validation, scoped history, retries and the Gemini SDK against a local server.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. It uses a temporary API and simulated Gemini responses to check transcript playback, notes, slides, quiz scoring and review links, saved flashcard progress, exam answers, and the collapsible mind map.
+With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated Gemini responses exercise playback, notes, slides, study activities, chat citations, the general-explanation option and history isolation.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

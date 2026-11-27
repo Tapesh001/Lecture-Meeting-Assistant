@@ -122,6 +122,23 @@ class JobView(SQLModel):
     youtube: LinkedVideo | None = None
 
 
+class ChatEmbedding(SQLModel, table=True):
+    digest: str = Field(primary_key=True)
+    vector_json: str
+
+
+class ChatTurn(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("lecture_id", "request_id"),)
+    id: int | None = Field(default=None, primary_key=True)
+    lecture_id: str = Field(foreign_key="lecture.id", index=True)
+    request_id: str
+    question: str
+    status: str = "working"
+    passages_json: str = "[]"
+    general: str | None = None
+    error: str | None = None
+
+
 class UploadReceipt(SQLModel):
     lecture_id: str
     job_id: str

@@ -15,6 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 from app.ai.stt import Segment
+from app.ai.chat import Answer, SupportedPoint
 from app.ai.study import Deck, Exam, MindMap, Quiz
 from app.ai.vision import SlideReading
 from app.ai.notes import Action, GROUPS, Section
@@ -133,6 +134,38 @@ def check_study(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
+def sample_chat(settings, question, history, sources):
+    if "unrelated" in question:
+        return Answer(points=[])
+    source = next(s for s in sources if s["label"] == "Velocity.pdf · slide 1")
+    return Answer(points=[SupportedPoint(answer="The slide relates distance to time.", source=source["id"],
+                                         quote="Distance over time")])
+
+
+def check_chat(page):
+    page.get_by_role("button", name="Chat", exact=True).click()
+    chat = page.get_by_role("region", name="Chat with the lecture")
+    ask = chat.get_by_role("button", name="Ask question")
+    expect(ask).to_be_disabled()
+    chat.get_by_label("Your question").fill("What does the first slide say?")
+    ask.click()
+    expect(chat.get_by_text("The slide relates distance to time.")).to_be_visible()
+    chat.get_by_role("button", name="Velocity.pdf · slide 1 · 00:03").click()
+    page.wait_for_function("Math.abs(document.querySelector('audio').currentTime - 3) < .1")
+    chat.get_by_label("Your question").fill("Explain an unrelated concept.")
+    ask.click()
+    offer = chat.get_by_role("button", name="Get a general explanation")
+    expect(offer).to_be_visible()
+    expect(chat.get_by_role("heading", name="Not from this lecture")).to_be_hidden()
+    offer.click()
+    expect(chat.get_by_role("heading", name="Not from this lecture")).to_be_visible()
+    page.reload()
+    page.get_by_role("button", name="Chat", exact=True).click()
+    expect(chat.get_by_text("The slide relates distance to time.")).to_be_visible()
+    expect(chat.get_by_text("General background from the offline provider.")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
@@ -152,6 +185,7 @@ def check_notes(page, port):
     expect(formula.get_by_role("heading", name="My formula")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_slides(page)
+    check_chat(page)
     check_study(page)
     page.get_by_role("button", name="Transcript", exact=True).click()
     page.get_by_label("Edit line 1").click()
@@ -168,6 +202,9 @@ def check_notes(page, port):
     lecture = receipt.json()["lecture_id"]
     assert page.request.post(f"http://127.0.0.1:{port}/api/lectures/{lecture}/transcript").status == 202
     page.goto(BASE + "/lectures/" + lecture)
+    page.get_by_role("button", name="Chat", exact=True).click()
+    expect(page.get_by_text("Ask about a passage, an edited note, or a slide.", exact=False)).to_be_visible()
+    expect(page.get_by_text("The slide relates distance to time.")).to_be_hidden()
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
     actions = page.locator("article[data-category=actions]")
@@ -266,6 +303,9 @@ def main():
                     patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
                     patch("app.pipeline.notes.compose", side_effect=sample_notes), \
                     patch("app.pipeline.study.generate_material", side_effect=sample_study), \
+                    patch("app.pipeline.chat.embed", side_effect=lambda settings, texts: [[1., 0.] for _ in texts]), \
+                    patch("app.pipeline.chat.answer", side_effect=sample_chat), \
+                    patch("app.pipeline.chat.general_explanation", return_value="General background from the offline provider."), \
                     patch("app.pipeline.slides.read_slide", return_value=SlideReading(title="Velocity",
                           text="Distance over time", bullets=[], visual="", formulas=["v=d/t"])), sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome", headless=True)
@@ -282,4 +322,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, notes, slides, quiz scoring and review, flashcard progress, exam answers, mind map and mobile layout.")
+    print("Passed capture, notes, slides, study tools, chat citations, general explanations, history isolation and mobile layout.")

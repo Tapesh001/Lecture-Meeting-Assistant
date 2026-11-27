@@ -6,8 +6,8 @@ from sqlmodel import SQLModel, Session, select
 
 from app.config import Settings
 from app.db import engine
-from app.models import Job, Notebook, SlideSource, StudySet, Transcript
-from app.routes import jobs, lectures, notes, slides, study, transcripts, uploads, youtube
+from app.models import ChatTurn, Job, Notebook, SlideSource, StudySet, Transcript
+from app.routes import chat, jobs, lectures, notes, slides, study, transcripts, uploads, youtube
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -35,10 +35,13 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             for item in db.exec(select(StudySet).where(StudySet.status == "working")):
                 item.status = "failed"
                 item.error = "Study generation was interrupted. Generate again to retry."
+            for turn in db.exec(select(ChatTurn).where(ChatTurn.status.in_(["working", "general_working"]))):
+                turn.status = "missing" if turn.status == "general_working" else "failed"
+                turn.error = "Chat was interrupted. Retry to continue."
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.7.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.8.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
@@ -52,6 +55,7 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
     app.include_router(notes.router)
     app.include_router(slides.router)
     app.include_router(study.router)
+    app.include_router(chat.router)
 
     @app.get("/health")
     def health() -> dict[str, str]:

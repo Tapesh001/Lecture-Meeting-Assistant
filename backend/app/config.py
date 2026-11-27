@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     stt_model: str = ""
     llm_model: str = ""
+    embedding_model: str = ""
     fast_model: str = ""
     vision_model: str = ""
     tts_model: str = ""

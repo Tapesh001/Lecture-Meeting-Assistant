@@ -1,0 +1,17 @@
+.lecture-chat { min-width: 0; overflow-wrap: anywhere; }
+.chat-heading { display: flex; align-items: center; gap: .65rem; color: #403468; margin-bottom: 1rem; }
+.chat-log { max-height: 62vh; overflow: auto; scroll-padding: .5rem; }
+.chat-turn { margin: .3rem .4rem 1.3rem 0; }
+.chat-question { width: fit-content; max-width: 94%; margin: 0 0 .85rem auto; padding: .6rem .95rem; border-radius: .85rem .85rem .15rem .85rem; background: #eeebfa; color: #35294d; white-space: pre-wrap; font-weight: 600; }
+.chat-point { padding-block: .25rem; }
+.chat-citation { margin: .4rem 0 .65rem; padding-inline-start: .7rem; border-inline-start: 2px solid #aca1c8; }
+.chat-citation blockquote { font-size: .9rem; color: #585065; }
+.chat-citation :is(button,a), .chat-link, .lecture-chat .notice button { color: #513d8a; text-decoration: underline; text-underline-offset: 3px; }
+.chat-general { margin-block: .6rem; border: 1px solid #dad1bf; background: #fbf8f0; border-radius: .6rem; padding: .7rem; }
+.chat-general h3 { font-size: .9rem; font-weight: 700; margin-bottom: .25rem; }
+.chat-compose { display: grid; gap: .5rem; margin-top: .8rem; }
+.chat-compose label { font-weight: 600; }
+.chat-compose textarea { width: 100%; padding: .65rem; border: 1px solid #b6aec6; background: white; border-radius: .45rem; }
+.chat-compose button { justify-self: end; }
+.lecture-chat .katex-display { max-width: 100%; overflow-x: auto; }
+@media (prefers-reduced-motion: no-preference) { .chat-turn { animation: enter-view .25s var(--ease) backwards; } }
