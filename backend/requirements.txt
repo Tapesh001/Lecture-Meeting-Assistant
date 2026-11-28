@@ -10,3 +10,6 @@ pytest==9.2.0
 httpx==0.29.0
 pillow==13.0.0
 pypdfium2==5.15.2
+playwright==1.65.2
+markdown-it-py==4.3.0
+mdit-py-plugins==0.7.0

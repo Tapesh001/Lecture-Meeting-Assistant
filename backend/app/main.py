@@ -9,7 +9,7 @@ from app.config import Settings
 from app.db import engine
 from app.models import ChatTurn, Job, Notebook, SlideSource, StudySet, Transcript
 from app.routes import chat, jobs, lectures, listen, notes, slides, study, transcripts, translation, uploads, youtube
-from app.routes import auth, library
+from app.routes import auth, export, library
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -45,7 +45,7 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.11.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.12.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
@@ -63,11 +63,12 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
         return response
 
     app.include_router(auth.router)
+    app.include_router(export.public)
     app.include_router(library.router)
     app.include_router(uploads.router)
     app.include_router(youtube.router)
     app.include_router(jobs.router)
-    for module in (lectures, transcripts, notes, slides, study, chat, listen, translation):
+    for module in (lectures, transcripts, notes, slides, study, chat, listen, translation, export):
         app.include_router(module.router, dependencies=[Depends(auth.owned_lecture)])
 
     @app.get("/health")

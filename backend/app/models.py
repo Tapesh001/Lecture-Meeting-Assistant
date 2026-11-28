@@ -57,6 +57,13 @@ class PendingRemoval(SQLModel, table=True):
     path: str = Field(primary_key=True)
 
 
+class SharedExport(SQLModel, table=True):
+    lecture_id: str = Field(foreign_key="lecture.id", primary_key=True)
+    token: str = Field(unique=True, index=True)
+    version: str
+    snapshot: str
+
+
 class AudioChunk(SQLModel, table=True):
     job_id: str = Field(foreign_key="job.id", primary_key=True)
     number: int = Field(primary_key=True)

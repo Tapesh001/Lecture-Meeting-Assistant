@@ -4,11 +4,19 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F11 — Library & Accounts**
+**Current milestone · F12 — Export & Share**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Export and share a recording’s study material
+
+Open a recording in your library and select **Export & share**. Choose notes, summary, transcript or flashcards. Preview the selected material, then download a PDF, Markdown or plain-text file, or choose **Copy text**. The notes and study language selector also applies to exports. Transcripts use the original saved wording and speaker timestamps. Meeting summaries include discussion and decisions.
+
+PDFs use local Chromium or Chrome and the frontend’s installed KaTeX assets to typeset equations. Install the pinned backend dependencies and run `npm.cmd ci` inside `frontend`. If the computer has no supported browser installed, run `.\.venv\Scripts\python.exe -m playwright install chromium` from the project root. [Playwright PDF documentation](https://playwright.dev/python/docs/api/class-page#page-pdf)
+
+Choose **Create share link** to publish the preview as a read-only snapshot. Each lecture can have one active link. Replacing it, turning it off or deleting the lecture invalidates the earlier link. Saved edits stay private until you publish a new snapshot. Revocation stops future reads. A recipient can keep copies they already downloaded. The local server binds to `127.0.0.1`, so a link from this setup opens on this computer. Sharing across devices requires a reachable deployment. [Complete F12 source changes](docs/F12-source.md)
 
 ## Your recording library
 
@@ -208,9 +216,9 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **123 passed**. Account tests cover sign-in, session revocation, ownership, legacy imports, search, tags and deletion of recordings with shared files.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg, ffprobe and the PDF export dependencies installed, expect **130 passed**. Export tests cover all four materials, formatting, empty documents, stale previews, account isolation, token rotation and revocation.
 
-With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise switching languages during a quiz, rating translated flashcards, reading translated notes, recovering from a quota error, playback, WAV downloads, slides, chat and history isolation.
+With Chrome installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise the lecture workspace, downloads in all three formats, clipboard handling, the guest reader and link revocation.
 
 With the optional Chrome test setup above, run `.\.venv\Scripts\python.exe frontend\tests\youtube_smoke.py` from the project root to check the YouTube form and results using simulated API responses.
 

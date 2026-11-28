@@ -12,5 +12,5 @@
 - [x] F9 — Listen Mode
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
-- [ ] F12 — Export & Share
+- [x] F12 — Export & Share
 - [ ] F13 — Polish & Deploy

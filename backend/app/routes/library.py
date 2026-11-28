@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 from app.ai.client import AIError
 from app.ai.tags import suggest
 from app.models import (AudioChunk, ChatTurn, Job, Lecture, Notebook, PendingRemoval, Slide, SlideSource,
-                        StudySet, TranscribedChunk, Transcript, YouTubeSource)
+                        SharedExport, StudySet, TranscribedChunk, Transcript, YouTubeSource)
 from app.pipeline.notes import cached
 from app.routes.auth import active_reads, current_account, access_lock
 
@@ -152,7 +152,7 @@ def remove(lecture_id: str, request: Request, confirm: bool = False, owner: str 
         for source in db.exec(select(SlideSource).where(SlideSource.lecture_id == lecture_id)).all():
             folders.append(Path("slides") / source.id)
             db.execute(delete(Slide).where(Slide.source_id == source.id))
-        for model in [SlideSource, ChatTurn, StudySet, Notebook, Transcript]:
+        for model in [SharedExport, SlideSource, ChatTurn, StudySet, Notebook, Transcript]:
             db.execute(delete(model).where(model.lecture_id == lecture_id))
         db.delete(row)
         db.flush()

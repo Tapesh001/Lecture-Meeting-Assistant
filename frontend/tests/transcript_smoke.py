@@ -248,6 +248,43 @@ def check_listen(page):
     assert page.evaluate("window.cancelledSpeech")
 
 
+def check_export(page, port):
+    page.get_by_role("button", name="Export & share").click()
+    panel = page.get_by_role("region", name="Export and share")
+    expect(panel.locator(".katex").first).to_be_visible()
+    panel.get_by_label("Material", exact=True).select_option("summary")
+    expect(panel.get_by_role("heading", name="summary", exact=True)).to_be_visible()
+    # Exercise the copy handler without overwriting the user's operating-system clipboard.
+    page.evaluate("Object.defineProperty(navigator, 'clipboard', { configurable:true, value:{writeText: async t => window.copiedText=t} })")
+    panel.get_by_role("button", name="Copy text", exact=True).click()
+    assert "Distance" in page.evaluate("window.copiedText")
+    for value in ["md", "txt", "pdf"]:
+        panel.get_by_label("File format").select_option(value)
+        with page.expect_download(timeout=45000) as download:
+            panel.get_by_role("button", name="Download file").click()
+        data = download.value.path().read_bytes()
+        assert download.value.suggested_filename.endswith("." + value)
+        if value == "pdf":
+            assert data.startswith(b"%PDF")
+        else:
+            assert b"Distance" in data
+    panel.get_by_role("button", name="Create share link").click()
+    link = panel.get_by_label("Active link", exact=False)
+    expect(link).to_be_visible()
+    guest = page.context.browser.new_page()
+    # Route the public reader to the same disposable API as the owner.
+    guest.route("**/api/shared/read", lambda route: route.fulfill(response=route.fetch(
+        url=f"http://127.0.0.1:{port}/api/shared/read")))
+    guest.goto(link.input_value())
+    expect(guest.get_by_text("Distance", exact=True)).to_be_visible()
+    expect(guest.get_by_role("button")).to_have_count(0)
+    panel.get_by_role("button", name="Turn off link").click()
+    expect(link).to_have_count(0)
+    guest.reload()
+    expect(guest.get_by_text("This share link is unavailable.")).to_be_visible()
+    guest.close()
+
+
 def check_notes(page, port):
     page.get_by_role("button", name="Notes", exact=True).click()
     page.get_by_role("button", name="Generate notes", exact=True).click()
@@ -271,6 +308,7 @@ def check_notes(page, port):
     check_slides(page)
     check_chat(page)
     check_study(page)
+    check_export(page, port)
     page.get_by_role("button", name="Transcript", exact=True).click()
     page.get_by_label("Edit line 1").click()
     page.get_by_label("Transcript text", exact=True).fill("One more correction")
@@ -417,4 +455,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-    print("Passed signup, library folders, favourites, search, deletion, sign-out, capture and lecture workspace checks.")
+    print("Passed lecture workspace, three export downloads, clipboard handling, guest sharing, link revocation and library checks.")
