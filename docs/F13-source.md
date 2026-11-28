@@ -107,7 +107,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. Verified on the public site: signup, YouTube import, sample upload, audio delivery, usage and sign-out.
+**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. Sign in, paste a public video link, then choose **Add YouTube video**. Open the transcript to generate timestamped text and study notes with the demo's shared free Gemini quota. [Try a YouTube link](https://lecturelens-studio.vercel.app/new#youtube)
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 
@@ -143,7 +143,7 @@ Use a personal Vercel Hobby account and a Render workspace without a payment met
 2. Create a Render Blueprint from the same repository and branch `main`. Keep the `free` instance type and set `FRONTEND_ORIGIN` to the exact Vercel production origin, including `https://` and without a trailing slash. The Docker image includes FFmpeg, Chromium, fonts and KaTeX. The health path is `/health`. [Launch Render Blueprint](https://render.com/deploy?repo=https://github.com/Tapesh001/Lecture-Meeting-Assistant)
 3. In Vercel's Production environment set `NEXT_PUBLIC_HOSTED_DEMO=true` and `BACKEND_ORIGIN` to the assigned HTTPS Render origin. Deploy or redeploy the frontend. The browser sends credentials to its own origin through the API rewrite. Keep Gemini credentials off the frontend.
 4. Open the Vercel site, check **Backend connection**, sign up with a demo account, then upload a sample WAV from [the evaluation folder](backend/evaluation). A sleeping backend may take a minute to respond. The demo allows 4 MiB per file and ten upload attempts per account per rolling hour. Check playback, library, usage and sign-out before sharing the URL.
-5. Leave Gemini variables empty to keep external AI spending at zero. Recording, upload, playback and account tools run without a model key. Transcription and generated study material require a separately configured model with available quota.
+5. To enable YouTube analysis, transcription and notes on your own deployment, open the Render service's **Environment** settings. Add your free-tier project's `GEMINI_API_KEY` and set `FAST_MODEL`, `STT_MODEL` and `LLM_MODEL` to a model available on that tier. Save and deploy. Signed-in users share the project's Gemini quota. Recording, upload, playback and basic YouTube import also work with these variables empty.
 
 To run the same backend image locally, use `docker build -t lecturelens .` followed by `docker run --rm -p 127.0.0.1:8000:8000 lecturelens` with port 8000 available. The build context excludes private configuration, the database and recordings.
 
