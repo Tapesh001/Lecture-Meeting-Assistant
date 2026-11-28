@@ -4,7 +4,7 @@
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. The production homepage, mobile layout, themes and backend connection have been verified.
+**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. Verified on the public site: signup, YouTube import, sample upload, audio delivery, usage and sign-out.
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 

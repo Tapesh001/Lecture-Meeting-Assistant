@@ -13,4 +13,4 @@
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy (Vercel Hobby and Render Free live, production account and upload checks pending Render Blueprint sync)
+- [x] F13 — Polish & Deploy (Vercel Hobby and Render Free live; verified browser signup, YouTube import, audio upload, playback and logout)

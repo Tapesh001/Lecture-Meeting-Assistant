@@ -22,7 +22,8 @@ Complete source changes for the free deployment and workspace polish. The screen
 
 `````text
 # Copy to .env at the project root. Use model IDs from your Google account.
-# F0 smoke test and F3 YouTube links use GEMINI_API_KEY and FAST_MODEL.
+# The smoke test and optional AI video check use GEMINI_API_KEY and FAST_MODEL.
+# Public YouTube title import also works without Gemini.
 # Choose a FAST_MODEL supporting video input and the Gemini Interactions API.
 # F4 uses STT_MODEL with audio/video input and structured JSON output.
 # F5 generates notes with LLM_MODEL. Long transcripts also use FAST_MODEL for summaries.
@@ -94,7 +95,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy (Vercel Hobby and Render Free live, production account and upload checks pending Render Blueprint sync)
+- [x] F13 — Polish & Deploy (Vercel Hobby and Render Free live; verified browser signup, YouTube import, audio upload, playback and logout)
 `````
 
 ## lecturelens/README.md
@@ -106,7 +107,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. The production homepage, mobile layout, themes and backend connection have been verified.
+**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. Verified on the public site: signup, YouTube import, sample upload, audio delivery, usage and sign-out.
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 
@@ -252,12 +253,11 @@ YouTube uses its embedded player. When it reports a duration, the backend transc
 
 ### Add a public YouTube video
 
-1. Set `GEMINI_API_KEY` and `FAST_MODEL` in the root `.env`. Choose a model available to your account that supports video input through the Gemini Interactions API. Restart FastAPI for settings changes to take effect.
-2. Open the [YouTube input](http://127.0.0.1:3000/new#youtube), paste a public video link, and optionally enter your own lecture title. Watch links, short share links, Shorts, live-video links, and embeds all resolve to a single video ID.
-3. Choose **Add YouTube video**. LectureLens sends the canonical URL as video input to Gemini. When processing succeeds, the status panel shows a suggested label and a link to the source. File upload and microphone processing continue to run locally.
-4. If Gemini cannot read the video or your account lacks access or quota, choose **Upload my own recording**. Resubmitting a failed link retries the job. Resubmitting a successful link reuses the result, including after a refresh.
+1. Choose **Add YouTube link** on the homepage, sign in, and paste a public embeddable video URL into **Public YouTube link**. [Open the live form](https://lecturelens-studio.vercel.app/new#youtube)
+2. Select **Add YouTube video**. With no Gemini key, the backend asks YouTube's oEmbed API for the video's published title. Open the source from the result or revisit the recording in your library.
+3. For AI transcription and notes, set `GEMINI_API_KEY`, `STT_MODEL` and `LLM_MODEL` in the private project environment. Setting `FAST_MODEL` also enables the existing Gemini video check. Restart the backend after changing these settings.
 
-**Local API** · `POST /api/youtube` accepts a JSON object with `url` and optional `title`, `kind`, and `language`. Poll the returned job ID at `GET /api/jobs/{job_id}`. A linked job includes its canonical URL and, on success, a Gemini-generated label. SQLite stores these alongside the lecture and job metadata. [Google’s public YouTube input guide](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [Complete F3 source changes](docs/F3-source.md)
+**Local API** · `POST /api/youtube` accepts a JSON object with `url` and optional `title`, `kind`, and `language`. Poll the returned job ID at `GET /api/jobs/{job_id}`. A linked job includes its canonical URL and, on success, the published title or a Gemini-generated label. SQLite stores these alongside the lecture and job metadata. [Google’s public YouTube input guide](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [Complete F3 source changes](docs/F3-source.md)
 
 ### Record live
 
@@ -705,6 +705,7 @@ def synthesize(settings, text: str, voice: Voice) -> bytes:
 ## lecturelens/backend/app/ai/youtube.py
 
 `````python
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.metering import record_model_call
@@ -719,8 +720,18 @@ class VideoCheck(BaseModel):
 
 def describe_youtube(url: str, settings: Settings) -> str:
     model = settings.fast_model.strip()
-    if not model:
-        raise AIError("Set FAST_MODEL to a video-capable model in your project .env.")
+    if not model or not settings.gemini_api_key.get_secret_value().strip():
+        # YouTube publishes titles for embeddable videos through its public oEmbed API.
+        try:
+            result = httpx.get("https://www.youtube.com/oembed", params={"url": url, "format": "json"}, timeout=12)
+            result.raise_for_status()
+            metadata = result.json()
+        except (httpx.HTTPError, ValueError):
+            raise AIError("YouTube could not provide this video's public details. Check the link and embedding permissions.") from None
+        title = metadata.get("title") if isinstance(metadata, dict) else None
+        if not isinstance(title, str) or not title.strip():
+            raise AIError("YouTube returned no title for this video.")
+        return title.strip()[:240]
     prompt = (
         'Inspect this video and return only JSON: {"available":true,"label":"a short descriptive title"}. '
         'If its contents are inaccessible, return {"available":false,"label":""}. '
@@ -1872,7 +1883,7 @@ def process_link(engine, settings, job_id: str):
         link = db.get(YouTubeSource, job_id)
         if not job or not link or job.status != "queued":
             return
-        job.status, job.step, job.percent = "processing", "Checking video with Gemini", 25
+        job.status, job.step, job.percent = "processing", "Checking YouTube video", 25
         db.commit()
         try:
             link.label = describe_youtube(link.url, settings)
@@ -2241,7 +2252,8 @@ export default function Home() {
             <h1><span>Recording</span><em>studio.</em></h1>
             <p>Capture a lecture as it happens, or bring a recording of your own.</p>
             <div className="hero-actions"><a href="/new#record" className="new-recording">Record live</a>
-              <a href="/new" className="secondary-action">Upload a recording</a></div>
+              <a href="/new" className="secondary-action">Upload a recording</a>
+              <a href="/new#youtube" className="secondary-action">Add YouTube link</a></div>
           </div>
         </div>
         <CaptureStory />
