@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
 import "./studio.css";
+import "./library.css";
 
 export const metadata: Metadata = {
   title: "LectureLens | Local workspace",

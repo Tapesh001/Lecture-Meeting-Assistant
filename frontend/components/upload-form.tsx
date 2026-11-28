@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch, apiRoot } from "@/lib/api";
+
 import { useEffect, useRef, useState } from "react";
 import { Activity, FileAudio, Link2, Mic, Upload } from "lucide-react";
 import { LiveRecorder } from "@/components/live-recorder";
@@ -20,7 +22,7 @@ type Job = {
   lecture_id?: string;
   youtube?: { url: string; label: string | null } | null;
 };
-const api = "http://127.0.0.1:8000/api";
+
 
 function Meter({ label, value }: { label: string; value: number }) {
   return <div className="meter">
@@ -33,6 +35,7 @@ function Meter({ label, value }: { label: string; value: number }) {
 }
 
 export function UploadForm() {
+  const api = apiRoot();
   const [source, setSource] = useState<Source>("upload");
   const [url, setUrl] = useState("");
   const isLink = source === "youtube";
@@ -75,7 +78,7 @@ export function UploadForm() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(api + "/uploads/options", { signal: controller.signal })
+    apiFetch(api + "/uploads/options", { signal: controller.signal })
       .then(async res => {
         if (!res.ok) throw new Error();
         setOptions(await res.json());
@@ -91,7 +94,7 @@ export function UploadForm() {
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       try {
-        const res = await fetch(api + "/jobs/" + encodeURIComponent(jobId), {
+        const res = await apiFetch(api + "/jobs/" + encodeURIComponent(jobId), {
           cache: "no-store", signal: controller.signal,
         });
         if (res.status === 404) {
@@ -156,6 +159,7 @@ export function UploadForm() {
     setSending(true);
     const xhr = new XMLHttpRequest();
     transfer.current = xhr;
+    xhr.withCredentials = true;
     xhr.open("POST", isLink ? api + "/youtube" : api + "/uploads?" + new URLSearchParams({ kind, language }));
     xhr.setRequestHeader("Content-Type", isLink ? "application/json" : "application/octet-stream");
     if (!isLink && file) {

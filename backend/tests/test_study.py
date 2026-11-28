@@ -4,7 +4,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from sqlmodel import Session
 
@@ -35,11 +35,11 @@ def sample(settings, tool, evidence, count, difficulty):
 def api(tmp_path):
     engine = open_database(tmp_path / "study.db")
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", llm_model="offline")
-    with TestClient(create_app(settings, engine)) as client:
+    with signed_client(create_app(settings, engine)) as client:
         with Session(engine) as db:
             db.add(Job(id="job", digest="offline", source_path="recording.wav", status="done"))
             for name in ("one", "two"):
-                db.add(Lecture(id=name, title=name, type="lecture", language="en", job_id="job"))
+                db.add(Lecture(owner_id=OWNER, id=name, title=name, type="lecture", language="en", job_id="job"))
                 db.add(Transcript(lecture_id=name, status="ready", revision=1, segments_json=json.dumps(ROWS)))
             db.commit()
         yield client
@@ -125,7 +125,7 @@ def test_restart_recovers_working_set(api):
     with patch("app.pipeline.study.generate_material") as ai:
         assert api.post(url).json()["status"] == "working"
         ai.assert_not_called()
-    with TestClient(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
+    with signed_client(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
         assert restarted.get(url).json()["status"] == "failed"
         with patch("app.pipeline.study.generate_material", side_effect=sample):
             restarted.post(url)

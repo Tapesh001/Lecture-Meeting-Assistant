@@ -14,7 +14,7 @@ export default function Home() {
     <>
       <header><div className="shell mast">
         <a className="brand" href="/" aria-label="LectureLens home"><span className="logo"><AudioLines /></span>LectureLens</a>
-        <span className="local"><Laptop size={17} />Local workspace</span>
+        <a className="local" href="/library"><Laptop size={17} />My library</a>
       </div></header>
       <main className="shell">
         <div className="hero studio-hero">

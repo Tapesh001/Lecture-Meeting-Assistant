@@ -6,7 +6,7 @@ from unittest.mock import patch
 from urllib.parse import quote
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from pydantic import ValidationError
 from sqlmodel import Session, select
 
@@ -29,7 +29,7 @@ def local_app(tmp_path):
 
 @pytest.fixture
 def client(local_app):
-    with TestClient(local_app) as browser:
+    with signed_client(local_app) as browser:
         yield browser
 
 
@@ -132,13 +132,14 @@ def test_failure_and_retry(client):
 
 
 def test_interrupted_job_on_restart(local_app):
-    with TestClient(local_app):
+    with signed_client(local_app):
         with Session(local_app.state.engine) as db:
             job = Job(digest="test", source_path="source.wav", status="processing")
             job_id = job.id
+            db.add(Lecture(owner_id=OWNER, job_id=job_id, title="restart", type="lecture", language="auto"))
             db.add(job)
             db.commit()
-    with TestClient(local_app) as browser:
+    with signed_client(local_app) as browser:
         assert browser.get("/api/jobs/" + job_id).json()["status"] == "failed"
 
 
@@ -146,7 +147,7 @@ def test_concurrent_claims_share_one_job(client, local_app):
     root = local_app.state.settings.upload_dir
     def claim(i):
         return register_upload(local_app.state.engine, root / f"input-{i}.wav", root,
-                               "same-hash", "Week one", "lecture", "auto")
+                               "same-hash", "Week one", "lecture", "auto", OWNER)
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(claim, range(4)))
     assert sum(schedule for _, _, schedule in results) == 1

@@ -4,11 +4,27 @@
 
 A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
 
-**Current milestone · F10 — Translation**
+**Current milestone · F11 — Library & Accounts**
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## Your recording library
+
+[Open the library](http://127.0.0.1:3000/library) and create an account with an email and password. Upload a recording or add a YouTube link. Search your titles, transcript text and notes, move cards into subject folders, mark favourites, or sort by date, title or duration. Folder names can be created when moving a card. With `GEMINI_API_KEY` and `FAST_MODEL` configured, new recordings receive suggested tags. **Suggest tags** refreshes them from the available transcript and notes.
+
+Passwords use bcrypt. A signed JWT in an HttpOnly cookie identifies a revocable seven-day session. The API checks ownership for lecture content, job status and media. Deletion asks for confirmation and removes the lecture and its files. When two titles in one account use the same underlying recording, its audio stays available until the last title is deleted. Files locked by the operating system are queued for cleanup. [bcrypt documentation](https://pypi.org/project/bcrypt/) · [PyJWT documentation](https://pyjwt.readthedocs.io/en/stable/usage.html)
+
+### Import a pre-account library
+
+Recordings created before F11 have no owner. On the computer that holds the database, create the destination account, then run the following from **backend** with that account’s email. This assigns all previously unowned recordings to that account. Older recordings with no saved date show their import date. Running it again skips already assigned recordings.
+
+```powershell
+..\.venv\Scripts\python.exe -m scripts.import_legacy_library --email "your-account@example.com"
+```
+
+[Complete F11 source changes](docs/F11-source.md)
 
 ## Study in another language
 
@@ -192,7 +208,7 @@ Verify both executables with `ffmpeg -version` and `ffprobe -version`.
 
 ## Verify the setup
 
-From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **119 passed**. Coverage includes all six translation targets, edited notes, retries, cache reuse, formulas, lecture scoping and quiz answer mappings.
+From the **backend** folder, run `..\.venv\Scripts\python.exe -m pytest -q` (macOS/Linux: `../.venv/bin/python -m pytest -q`). With ffmpeg and ffprobe on PATH, expect **123 passed**. Account tests cover sign-in, session revocation, ownership, legacy imports, search, tags and deletion of recordings with shared files.
 
 With Chrome and the optional Playwright dependency installed, run `.\.venv\Scripts\python.exe frontend\tests\transcript_smoke.py` from the project root while Next.js is running. A temporary API and simulated providers exercise switching languages during a quiz, rating translated flashcards, reading translated notes, recovering from a quota error, playback, WAV downloads, slides, chat and history isolation.
 

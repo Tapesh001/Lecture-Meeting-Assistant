@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import { NoteText } from "@/components/note-text";
 import { SlideReading, type TimedSlide } from "@/components/slide-reading";
@@ -41,7 +43,7 @@ export const NotePanel = memo(function NotePanel({ base, language, active, ready
     async function read() {
       const turn = generation.current;
       try {
-        const res = await fetch(endpoint, { cache: "no-store", signal: controller.signal });
+        const res = await apiFetch(endpoint, { cache: "no-store", signal: controller.signal });
         if (!res.ok) throw new Error("Could not load notes.");
         const result: Book = await res.json();
         if (controller.signal.aborted || turn !== generation.current) return;
@@ -59,7 +61,7 @@ export const NotePanel = memo(function NotePanel({ base, language, active, ready
     if (sending) return;
     generation.current++; setSending(true); setError("");
     try {
-      const res = await fetch(endpoint, { method, headers: { "Content-Type": "application/json" },
+      const res = await apiFetch(endpoint, { method, headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload) });
       const result = await res.json();
       if (!res.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Check the fields and try again.");

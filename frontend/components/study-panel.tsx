@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { useEffect, useState } from "react";
 import { BookOpenCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +47,7 @@ function Activity({ tool, url, active, language, ready, hasSpeech, revision, onR
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
-        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+        const response = await apiFetch(url, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error("Could not load this study activity.");
         const result: Book = await response.json();
         if (controller.signal.aborted) return;
@@ -63,7 +65,7 @@ function Activity({ tool, url, active, language, ready, hasSpeech, revision, onR
     if (saving) return;
     setSaving(true); setError("");
     try {
-      const response = await fetch(url, { method, headers: { "Content-Type": "application/json" },
+      const response = await apiFetch(url, { method, headers: { "Content-Type": "application/json" },
         body: payload ? JSON.stringify(payload) : undefined });
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Could not save this change.");

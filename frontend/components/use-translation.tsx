@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { useEffect, useMemo, useState } from "react";
 
 // Only translations matching both the selection and the visible source may appear.
@@ -12,7 +14,7 @@ export function useTranslation<T>(url: string, source: T | null, active: boolean
     const controller = new AbortController();
     async function read() {
       try {
-        const response = await fetch(url, { method: "POST", signal: controller.signal });
+        const response = await apiFetch(url, { method: "POST", signal: controller.signal });
         const result = await response.json();
         if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Translation failed.");
         if (!controller.signal.aborted) setReply({ url, snapshot, attempt, data: result });

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { useEffect, useRef, useState } from "react";
 import { Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,7 +33,7 @@ function Player({ base, section, voice, speed, language, reload }: {
     request.current = controller;
     setMode("working"); setMessage("");
     try {
-      const response = await fetch(base + "/listen/audio", { method: "POST", signal: controller.signal,
+      const response = await apiFetch(base + "/listen/audio", { method: "POST", signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ section: section.index, version: section.version, voice }) });
       if (!response.ok) {
@@ -83,7 +85,7 @@ export function ListenPanel({ base }: { base: string }) {
     setError(""); setData(null);
     async function read() {
       try {
-        const response = await fetch(base + "/listen", { signal: controller.signal, cache: "no-store" });
+        const response = await apiFetch(base + "/listen", { signal: controller.signal, cache: "no-store" });
         if (!response.ok) throw new Error();
         const result: Catalog = await response.json();
         if (controller.signal.aborted) return;

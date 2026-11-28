@@ -7,6 +7,7 @@ URL = "https://www.youtube.com/watch?v=aBcD_12-xYz"
 
 def run(browser):
     page = browser.new_page(viewport={"width": 375, "height": 800})
+    page.route("**/api/auth/me", lambda route: route.fulfill(json={"email": "viewer@example.test"}))
     job = {"id": "browser-test", "status": "done", "percent": 100, "step": "YouTube source ready",
            "error": None, "youtube": {"url": URL, "label": "Fourier series"}}
     submissions = []

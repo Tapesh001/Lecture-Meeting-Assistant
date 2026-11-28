@@ -11,6 +11,6 @@
 - [x] F8 — Chat With the Lecture
 - [x] F9 — Listen Mode
 - [x] F10 — Translation
-- [ ] F11 — Library & Accounts
+- [x] F11 — Library & Accounts
 - [ ] F12 — Export & Share
 - [ ] F13 — Polish & Deploy

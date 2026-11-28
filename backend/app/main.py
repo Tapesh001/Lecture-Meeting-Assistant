@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlmodel import SQLModel, Session, select
 
@@ -8,6 +9,7 @@ from app.config import Settings
 from app.db import engine
 from app.models import ChatTurn, Job, Notebook, SlideSource, StudySet, Transcript
 from app.routes import chat, jobs, lectures, listen, notes, slides, study, transcripts, translation, uploads, youtube
+from app.routes import auth, library
 
 
 def create_app(settings: Settings, database=engine) -> FastAPI:
@@ -15,6 +17,8 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
     async def lifespan(app: FastAPI):
         settings.upload_dir.mkdir(parents=True, exist_ok=True)
         SQLModel.metadata.create_all(database)
+        app.state.signing_key = auth.initialize(database)
+        library.remove_pending(database, settings.upload_dir)
         # The local app runs one API process. Its previous background tasks cannot survive a restart.
         with Session(database) as db:
             interrupted = db.exec(select(Job).where(Job.status.in_(["queued", "processing"]))).all()
@@ -41,23 +45,30 @@ def create_app(settings: Settings, database=engine) -> FastAPI:
             db.commit()
         yield
 
-    app = FastAPI(title="LectureLens", version="0.10.0", lifespan=lifespan)
+    app = FastAPI(title="LectureLens", version="0.11.0", lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = database
     # Send large files straight to the local API so Next.js does not buffer the upload.
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-                       allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type", "X-File-Name", "X-Title"])
+    app.add_middleware(CORSMiddleware, allow_origins=auth.ORIGINS, allow_credentials=True,
+                       allow_methods=["GET", "POST", "PATCH", "DELETE"], allow_headers=["Content-Type", "X-File-Name", "X-Title"])
+
+    @app.middleware("http")
+    async def private_responses(request: Request, call_next):
+        origin = request.headers.get("origin")
+        if request.method not in {"GET", "HEAD", "OPTIONS"} and origin and origin not in auth.ORIGINS:
+            return JSONResponse({"detail": "Untrusted request origin."}, status_code=403)
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "private, no-store"
+        return response
+
+    app.include_router(auth.router)
+    app.include_router(library.router)
     app.include_router(uploads.router)
     app.include_router(youtube.router)
     app.include_router(jobs.router)
-    app.include_router(lectures.router)
-    app.include_router(transcripts.router)
-    app.include_router(notes.router)
-    app.include_router(slides.router)
-    app.include_router(study.router)
-    app.include_router(chat.router)
-    app.include_router(listen.router)
-    app.include_router(translation.router)
+    for module in (lectures, transcripts, notes, slides, study, chat, listen, translation):
+        app.include_router(module.router, dependencies=[Depends(auth.owned_lecture)])
 
     @app.get("/health")
     def health() -> dict[str, str]:

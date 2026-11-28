@@ -8,7 +8,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from sqlmodel import Session
 
@@ -38,11 +38,11 @@ def test_catalog_download_and_changed_notes(settings, tmp_path):
     engine = open_database(tmp_path / "listen.db")
     path = "/api/lectures/one/listen"
     section = dict(title="Summary", category="summary", line=1, points=["A **saved** note."], actions=[])
-    with TestClient(create_app(settings, engine)) as api:
+    with signed_client(create_app(settings, engine)) as api:
         with Session(engine) as db:
             db.add(Job(id="job", digest="test", source_path="recording.wav", status="done"))
             for key in ["one", "two"]:
-                db.add(Lecture(id=key, job_id="job", title=key, type="lecture", language="en"))
+                db.add(Lecture(owner_id=OWNER, id=key, job_id="job", title=key, type="lecture", language="en"))
             db.add(Transcript(lecture_id="one", status="ready", segments_json="[]"))
             db.add(Notebook(lecture_id="one", sections_json=json.dumps([section, dict(section, points=[])])))
             db.commit()

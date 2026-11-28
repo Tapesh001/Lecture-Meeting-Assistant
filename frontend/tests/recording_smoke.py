@@ -1,12 +1,16 @@
 """Run against the local app with Chrome installed. Uses Chrome's synthetic audio device."""
+from local_api import route_api, temporary_api
 from playwright.sync_api import expect, sync_playwright
 
 BASE = "http://127.0.0.1:3000"
 
 
-def check_recording(browser):
+def check_recording(browser, port):
     context = browser.new_context(permissions=["microphone"])
     page = context.new_page()
+    route_api(page, port)
+    assert page.request.post(f"http://127.0.0.1:{port}/api/auth/signup",
+                             data={"email": "mic@example.test", "password": "mic-test-password"}).ok
     page.goto(BASE)
     pause_art = page.get_by_role("button", name="Pause signal animation")
     pause_art.click()
@@ -51,13 +55,16 @@ def check_recording(browser):
     context.close()
 
 
-def check_mobile_and_denial(browser):
+def check_mobile_and_denial(browser, port):
     context = browser.new_context(viewport={"width": 375, "height": 780}, reduced_motion="reduce")
     # Make permission denial deterministic without touching the machine's real microphone.
     context.add_init_script("""navigator.mediaDevices.getUserMedia = async () => {
       throw new DOMException("Permission denied", "NotAllowedError");
     };""")
     page = context.new_page()
+    route_api(page, port)
+    assert page.request.post(f"http://127.0.0.1:{port}/api/auth/login",
+                             data={"email": "mic@example.test", "password": "mic-test-password"}).ok
     page.goto(BASE)
     expect(page.get_by_role("button", name="Pause signal animation")).to_be_hidden()
     assert page.locator(".lens-scene").evaluate("el => getComputedStyle(el).animationName") == "none"
@@ -73,13 +80,13 @@ def check_mobile_and_denial(browser):
 
 
 if __name__ == "__main__":
-    with sync_playwright() as playwright:
+    with temporary_api() as port, sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome", headless=True,
                                              args=["--use-fake-device-for-media-stream",
                                                    "--use-fake-ui-for-media-stream"])
         try:
-            check_recording(browser)
-            check_mobile_and_denial(browser)
+            check_recording(browser, port)
+            check_mobile_and_denial(browser, port)
             print("Passed recording, media processing, motion, mobile and permission checks.")
         finally:
             browser.close()

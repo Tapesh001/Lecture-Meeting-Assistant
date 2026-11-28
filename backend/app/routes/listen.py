@@ -39,7 +39,7 @@ def audio(lecture_id: str, body: Selection, request: Request):
     if not section or section["version"] != body.version:
         raise HTTPException(409, "The notes changed. Reload the sections to hear the saved version.")
     try:
-        file = narration(request.app.state.settings, body.voice, section["text"])
+        file = narration(request.app.state.settings, body.voice, section["text"], lecture_id)
     except AIError as exc:
         raise HTTPException(503, str(exc)) from None
     return FileResponse(file, media_type="audio/wav", filename=f"lecture-section-{body.section + 1}.wav")

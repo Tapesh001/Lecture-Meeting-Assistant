@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { type Reading, SlideReading, slideTime } from "@/components/slide-reading";
@@ -35,7 +37,7 @@ export function SlidePanel({ base, active, current, seek }: Props) {
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
-        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+        const response = await apiFetch(url, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error();
         const next: Gallery = await response.json();
         if (controller.signal.aborted) return;
@@ -54,7 +56,7 @@ export function SlidePanel({ base, active, current, seek }: Props) {
     setBusy(true); setError("");
     try {
       for (const item of requests) {
-        const response = await fetch(url + item.path, item.init);
+        const response = await apiFetch(url + item.path, item.init);
         if (!response.ok) {
           const data = await response.json();
           throw new Error(typeof data.detail === "string" ? data.detail : "Check the file or timestamp and retry.");

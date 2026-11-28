@@ -8,7 +8,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from PIL import Image, ImageDraw
 from sqlmodel import Session
@@ -50,11 +50,11 @@ def file_bytes(fmt):
 def api(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", vision_model="offline", max_upload_mb=1)
     engine = open_database(tmp_path / "test.db")
-    with TestClient(create_app(settings, engine)) as client:
+    with signed_client(create_app(settings, engine)) as client:
         with Session(engine) as db:
             db.add(Job(id="job", digest="test", source_path="recording.wav", duration_seconds=20, status="done"))
             for name in ("one", "two"):
-                db.add(Lecture(id=name, job_id="job", title=name, type="lecture", language="auto"))
+                db.add(Lecture(owner_id=OWNER, id=name, job_id="job", title=name, type="lecture", language="auto"))
             db.add(Transcript(lecture_id="one", status="ready", revision=1,
                               segments_json=json.dumps([{"start_time": 0}, {"start_time": 10}])))
             db.add(Notebook(lecture_id="one", revision=3, status="ready", sections_json=json.dumps([
@@ -126,7 +126,7 @@ def test_manual_image_and_interrupted_job(api):
     with Session(api.app.state.engine) as db:
         db.get(SlideSource, source["id"]).status = "working"
         db.commit()
-    with TestClient(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
+    with signed_client(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
         assert restarted.get(URL).json()["sources"][0]["status"] == "failed"
         with patch("app.pipeline.slides.read_slide") as vision:
             restarted.post(URL + "/sources/" + source["id"] + "/retry")

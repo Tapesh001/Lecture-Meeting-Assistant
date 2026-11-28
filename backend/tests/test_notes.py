@@ -4,7 +4,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from sqlmodel import Session
 
@@ -36,11 +36,11 @@ def sample(settings, kind, evidence, target=None):
 def api(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", fast_model="local-fast", llm_model="local-llm")
     engine = open_database(tmp_path / "test.db")
-    with TestClient(create_app(settings, engine)) as client:
+    with signed_client(create_app(settings, engine)) as client:
         with Session(engine) as db:
             db.add(Job(id="job", digest="test", source_path="audio.wav", status="done"))
             for name in ("one", "copy", "meeting"):
-                db.add(Lecture(id=name, job_id="job", title=name, type="meeting" if name == "meeting" else "lecture", language="auto"))
+                db.add(Lecture(owner_id=OWNER, id=name, job_id="job", title=name, type="meeting" if name == "meeting" else "lecture", language="auto"))
                 db.add(Transcript(lecture_id=name, status="ready", revision=1, segments_json=json.dumps(ROWS)))
             db.commit()
         yield client
@@ -145,7 +145,7 @@ def test_empty_transcript_and_busy_requests(api):
             db.commit()
         assert api.post(BASE, json={"revision": 0}).status_code == 409
         provider.assert_not_called()
-    with TestClient(create_app(api.app.state.settings, api.app.state.engine)) as new_app:
+    with signed_client(create_app(api.app.state.settings, api.app.state.engine)) as new_app:
         assert new_app.get(BASE).json()["status"] == "failed"
 
 

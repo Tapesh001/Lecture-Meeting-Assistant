@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api";
+
 import { useEffect, useRef, useState } from "react";
 import { MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -33,7 +35,7 @@ export function LectureChat({ base, active, seek }: {
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
-        const response = await fetch(url, { cache: "no-store", signal: controller.signal });
+        const response = await apiFetch(url, { cache: "no-store", signal: controller.signal });
         if (!response.ok) throw new Error();
         const result: Turn[] = await response.json();
         if (controller.signal.aborted) return;
@@ -58,7 +60,7 @@ export function LectureChat({ base, active, seek }: {
     try {
       if (!path && lastRequest.current?.question !== question)
         lastRequest.current = { question, request_id: crypto.randomUUID() };
-      const response = await fetch(url + path, { method: "POST", headers: { "Content-Type": "application/json" },
+      const response = await apiFetch(url + path, { method: "POST", headers: { "Content-Type": "application/json" },
         body: path ? undefined : JSON.stringify(lastRequest.current) });
       const result = await response.json();
       if (!response.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Could not send this request.");

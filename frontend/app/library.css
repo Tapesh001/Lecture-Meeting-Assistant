@@ -1,0 +1,23 @@
+.library-page, .account-page { padding-block: 1rem 4rem; }
+.account-page { max-width: 32rem; }
+.account-form { display: grid; gap: 1rem; margin-top: 3rem; }
+.account-form h1, .library-head h1 { font-size: clamp(2.5rem,7vw,5rem); letter-spacing: -.055em; line-height: 1; }
+.account-form label, .library-filters label, .library-card label { display: grid; gap: .3rem; font-weight: 600; }
+.account-form input, .library-page input, .library-page select { border: 1px solid #bbb5c9; border-radius: .55rem; padding: .55rem .75rem; background: white; color: #231934; max-width: 100%; min-width: 0; }
+.library-head, .library-filters, .card-top, .card-tools, .library-card dl, .folder-name { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.library-head, .card-top { justify-content: space-between; }
+.library-head { margin: 2.5rem 0 1.7rem; }
+.library-filters { align-items: end; margin-bottom: 1.3rem; }
+.library-filters label:first-child { flex: 1 1 15rem; }
+.library-filters button, .card-tools button { border: 1px solid #c9c3da; border-radius: .5rem; padding: .45rem .7rem; }
+.library-filters button { display: inline-flex; align-items: center; gap: .35rem; }
+.library-filters [aria-pressed=true] { background: #44336a; color: white; }
+.library-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,20rem),1fr)); gap: 1rem; }
+.library-card { display: grid; align-content: start; gap: .8rem; overflow-wrap: anywhere; }
+.library-card h2 { font-size: 1.55rem; letter-spacing: -.035em; }
+.library-card dl { align-items: start; justify-content: space-between; }
+.library-card dt,.card-top { font-size: .78rem; text-transform: uppercase; color: #564970; }
+.library-card ul { display: flex; gap: .4rem; flex-wrap: wrap; list-style: none; padding: 0; }
+.library-card li { background: #ece8fa; padding: .2rem .55rem; border-radius: .5rem; }
+.library-card form { display: grid; gap: .55rem; }
+@media (prefers-reduced-motion: no-preference) { .library-card, .account-form { animation: enter-view .25s var(--ease) both; } }

@@ -67,8 +67,10 @@ def cached_part(settings, folder, voice, text):
     return path
 
 
-def narration(settings, voice, text):
+def narration(settings, voice, text, lecture_id=None):
     folder = settings.upload_dir / "narration"
+    if lecture_id:
+        folder = folder / lecture_id
     folder.mkdir(parents=True, exist_ok=True)
     pieces = list(chunks(text))
     if len(pieces) == 1:

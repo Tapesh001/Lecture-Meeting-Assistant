@@ -2,7 +2,7 @@ import json
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from sqlmodel import Session
 
 from app.ai.client import AIError
@@ -18,11 +18,11 @@ from app.pipeline.translation import translated_unit
 def api(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", llm_model="offline", gemini_api_key="")
     engine = open_database(tmp_path / "test.db")
-    with TestClient(create_app(settings, engine)) as client:
+    with signed_client(create_app(settings, engine)) as client:
         with Session(engine) as db:
             db.add(Job(id="job", digest="x", source_path="voice.wav", status="done"))
             for key in ["one", "two"]:
-                db.add(Lecture(id=key, job_id="job", title=key, type="meeting", language="auto"))
+                db.add(Lecture(owner_id=OWNER, id=key, job_id="job", title=key, type="meeting", language="auto"))
                 db.add(Transcript(lecture_id=key, status="ready", revision=2, segments_json="[]"))
             sections = [dict(title="Summary", category="summary", line=1, source_revision=2,
                              points=["Use $v=d/t$ today."], actions=[]),

@@ -1,15 +1,11 @@
 """Run against the local Next.js site. Use a temporary real API and a fake speech provider."""
 import io
-import socket
 import sys
-import tempfile
-import time
 import wave
 from pathlib import Path
-from threading import Thread
 from unittest.mock import patch
 
-import uvicorn
+from local_api import temporary_api, route_api
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect, sync_playwright
 
@@ -20,9 +16,6 @@ from app.ai.client import AIError
 from app.ai.study import Deck, Exam, MindMap, Quiz
 from app.ai.vision import SlideReading
 from app.ai.notes import Action, GROUPS, Section
-from app.config import Settings
-from app.db import open_database
-from app.main import create_app
 
 BASE = "http://127.0.0.1:3000"
 LINES = [Segment(start_time=0, end_time=1, speaker="Speaker 1", text="Opening question"),
@@ -310,9 +303,14 @@ def check(browser, port):
     page = browser.new_page(viewport={"width": 375, "height": 800}, reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
-    page.route("http://127.0.0.1:8000/api/**", lambda route: route.continue_(
-        url=route.request.url.replace(":8000/", f":{port}/")))
+    route_api(page, port)
     page.goto(BASE + "/new")
+    page.get_by_role("link", name="Create an account").click()
+    page.get_by_label("Email", exact=True).fill("reader@example.test")
+    page.get_by_label("Password", exact=True).fill("test-browser-password")
+    expect(page.locator("form")).to_have_attribute("method", "post")
+    page.get_by_role("button", name="Create account").click()
+    page.wait_for_url(BASE + "/new", timeout=20000)
     expect(page.get_by_role("button", name="Drop your recording here or choose a file")).to_be_enabled()
     page.locator('input[type="file"]').set_input_files({"name": "Transcript test.wav", "mimeType": "audio/wav",
                                                         "buffer": recording()})
@@ -346,14 +344,34 @@ def check(browser, port):
     expect(page.get_by_role("button", name="00:02 Asha Corrected answer")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     check_notes(page, port)
+    page.goto(BASE + "/library")
+    card = page.locator("article").filter(has=page.get_by_role("link", name="Transcript test", exact=True))
+    card.get_by_role("button", name="Move to folder").click()
+    card.get_by_label("Folder name").fill("Physics")
+    card.get_by_role("button", name="Save folder").click()
+    expect(card.get_by_text("Physics", exact=True)).to_be_visible()
+    card.get_by_role("button", name="Favourite Transcript test").click()
+    expect(card.get_by_role("button", name="Favourite Transcript test")).to_have_attribute("aria-pressed", "true")
+    page.get_by_label("Search recordings").fill("One more correction")
+    page.get_by_role("button", name="Favourites", exact=True).click()
+    expect(card).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    card.get_by_role("button", name="Delete").click()
+    expect(card).to_be_visible()
+    page.once("dialog", lambda dialog: dialog.accept())
+    card.get_by_role("button", name="Delete").click()
+    expect(card).to_have_count(0)
+    page.get_by_role("button", name="Sign out").click()
+    expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
     assert not errors, errors
     page.close()
 
 
 def check_youtube(browser, port):
     page = browser.new_page()
-    page.route("http://127.0.0.1:8000/api/**", lambda route: route.continue_(
-        url=route.request.url.replace(":8000/", f":{port}/")))
+    assert page.request.post(f"http://127.0.0.1:{port}/api/auth/login",
+                             data=dict(email="reader@example.test", password="test-browser-password")).ok
+    route_api(page, port)
     # Model the iframe API's callbacks deterministically without contacting YouTube.
     page.route("https://www.youtube.com/iframe_api", lambda route: route.fulfill(
         content_type="application/javascript", body="""
@@ -377,43 +395,26 @@ def check_youtube(browser, port):
 
 
 def main():
-    with tempfile.TemporaryDirectory() as folder, socket.socket() as sock:
-        settings = Settings(_env_file=None, upload_dir=Path(folder) / "media", stt_model="offline-test",
-                            llm_model="offline-test", tts_model="offline-test")
-        engine = open_database(Path(folder) / "test.db")
-        sock.bind(("127.0.0.1", 0))
-        server = uvicorn.Server(uvicorn.Config(create_app(settings, engine), log_level="error"))
-        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
-        thread.start()
-        try:
-            for _ in range(100):
-                if server.started:
-                    break
-                time.sleep(.05)
-            assert server.started, "Temporary API failed to start"
-            with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
-                    patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
-                    patch("app.pipeline.notes.compose", side_effect=sample_notes), \
-                    patch("app.pipeline.listen.synthesize", side_effect=sample_audio), \
-                    patch("app.pipeline.translation.translate", side_effect=sample_translation), \
-                    patch("app.pipeline.study.generate_material", side_effect=sample_study), \
-                    patch("app.pipeline.chat.embed", side_effect=lambda settings, texts: [[1., 0.] for _ in texts]), \
-                    patch("app.pipeline.chat.answer", side_effect=sample_chat), \
-                    patch("app.pipeline.chat.general_explanation", return_value="General background from the offline provider."), \
-                    patch("app.pipeline.slides.read_slide", return_value=SlideReading(title="Velocity",
-                          text="Distance over time", bullets=[], visual="", formulas=["v=d/t"])), sync_playwright() as pw:
-                browser = pw.chromium.launch(channel="chrome", headless=True)
-                try:
-                    check(browser, sock.getsockname()[1])
-                    check_youtube(browser, sock.getsockname()[1])
-                finally:
-                    browser.close()
-        finally:
-            server.should_exit = True
-            thread.join(10)
-            engine.dispose()
+    with temporary_api(stt_model="offline-test", llm_model="offline-test", tts_model="offline-test") as port:
+        with patch("app.pipeline.transcribe.transcribe_chunk", return_value=LINES), \
+                patch("app.routes.youtube.describe_youtube", return_value="Sample video"), \
+                patch("app.pipeline.notes.compose", side_effect=sample_notes), \
+                patch("app.pipeline.listen.synthesize", side_effect=sample_audio), \
+                patch("app.pipeline.translation.translate", side_effect=sample_translation), \
+                patch("app.pipeline.study.generate_material", side_effect=sample_study), \
+                patch("app.pipeline.chat.embed", side_effect=lambda settings, texts: [[1., 0.] for _ in texts]), \
+                patch("app.pipeline.chat.answer", side_effect=sample_chat), \
+                patch("app.pipeline.chat.general_explanation", return_value="General background from the offline provider."), \
+                patch("app.pipeline.slides.read_slide", return_value=SlideReading(title="Velocity",
+                      text="Distance over time", bullets=[], visual="", formulas=["v=d/t"])), sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome", headless=True)
+            try:
+                check(browser, port)
+                check_youtube(browser, port)
+            finally:
+                browser.close()
 
 
 if __name__ == "__main__":
     main()
-    print("Passed capture, notes, translation, quiz scoring, flashcard ratings, narration, slides, study tools, chat and mobile layout.")
+    print("Passed signup, library folders, favourites, search, deletion, sign-out, capture and lecture workspace checks.")

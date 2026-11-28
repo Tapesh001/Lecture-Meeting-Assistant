@@ -1,3 +1,4 @@
+import time
 from uuid import uuid4
 
 from sqlalchemy import UniqueConstraint
@@ -28,6 +29,32 @@ class Lecture(SQLModel, table=True):
     title: str
     type: str
     language: str
+    owner_id: str | None = Field(default=None, foreign_key="account.id", index=True)
+    created_at: int = Field(default_factory=lambda: int(time.time()))
+    subject: str = ""
+    favourite: bool = False
+    tags_json: str = "[]"
+
+
+class Account(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    email: str = Field(unique=True, index=True)
+    password_hash: str
+
+
+class LoginSession(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    owner_id: str = Field(foreign_key="account.id", index=True)
+    expires: int
+
+
+class SigningKey(SQLModel, table=True):
+    id: int = Field(primary_key=True)
+    secret: str
+
+
+class PendingRemoval(SQLModel, table=True):
+    path: str = Field(primary_key=True)
 
 
 class AudioChunk(SQLModel, table=True):

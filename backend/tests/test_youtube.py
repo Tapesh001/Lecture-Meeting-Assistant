@@ -4,7 +4,7 @@ from threading import Thread
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import signed_client
 from google import genai
 from google.genai import types
 from pydantic import SecretStr
@@ -24,7 +24,7 @@ def client(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", fast_model="test-model",
                         gemini_api_key="local-test")
     engine = open_database(tmp_path / "test.db")
-    with TestClient(create_app(settings, engine)) as browser:
+    with patch("app.routes.youtube.auto_tags"), signed_client(create_app(settings, engine)) as browser:
         yield browser
     engine.dispose()
 

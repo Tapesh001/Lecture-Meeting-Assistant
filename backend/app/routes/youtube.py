@@ -2,7 +2,7 @@ import re
 from typing import Literal
 from urllib.parse import parse_qs, urlsplit
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -10,6 +10,8 @@ from app.ai.client import AIError
 from app.ai.youtube import describe_youtube
 from app.models import Job, UploadReceipt, YouTubeSource
 from app.routes.uploads import register_source
+from app.routes.auth import current_account
+from app.routes.library import auto_tags
 
 router = APIRouter()
 INVALID_URL = "Paste a public YouTube video link, such as https://www.youtube.com/watch?v=VIDEO_ID."
@@ -71,7 +73,7 @@ def process_link(engine, settings, job_id: str):
 
 
 @router.post("/api/youtube", response_model=UploadReceipt, status_code=202)
-def submit_link(body: LinkInput, request: Request, background: BackgroundTasks):
+def submit_link(body: LinkInput, request: Request, background: BackgroundTasks, owner: str = Depends(current_account)):
     try:
         url = canonical_video_url(body.url)
     except ValueError as exc:
@@ -79,7 +81,8 @@ def submit_link(body: LinkInput, request: Request, background: BackgroundTasks):
     video_id = url.split("=")[1]
     engine = request.app.state.engine
     receipt, _, schedule = register_source(engine, "youtube:" + video_id, body.title.strip() or f"YouTube · {video_id}",
-                                           body.kind, body.language, youtube_url=url)
+                                           body.kind, body.language, owner, youtube_url=url)
     if schedule:
         background.add_task(process_link, engine, request.app.state.settings, receipt.job_id)
+    background.add_task(auto_tags, engine, request.app.state.settings, receipt.lecture_id, owner)
     return receipt

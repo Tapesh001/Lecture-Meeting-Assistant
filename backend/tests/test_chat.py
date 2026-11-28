@@ -5,7 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from sqlmodel import Session
 
@@ -27,11 +27,11 @@ ROWS = [{"speaker": "Asha", "text": "Welcome.", "start_time": 0},
 def api(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", llm_model="offline", embedding_model="embed-test")
     engine = open_database(tmp_path / "chat.db")
-    with TestClient(create_app(settings, engine)) as client:
+    with signed_client(create_app(settings, engine)) as client:
         with Session(engine) as db:
             db.add(Job(id="job", digest="test", source_path="source.wav", status="done"))
             for key in ("one", "two"):
-                db.add(Lecture(id=key, job_id="job", title=key, type="lecture", language="en"))
+                db.add(Lecture(owner_id=OWNER, id=key, job_id="job", title=key, type="lecture", language="en"))
             db.add(Transcript(lecture_id="one", status="ready", revision=1, segments_json=json.dumps(ROWS)))
             db.add(Transcript(lecture_id="two", status="ready", revision=1, segments_json=json.dumps([
                 dict(ROWS[0], text="Private second recording.")])))
@@ -143,7 +143,7 @@ def test_restart_and_empty_lecture(api):
         db.delete(db.get(Transcript, "two"))
         db.commit()
     assert ask(api).status_code == 409
-    with TestClient(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
+    with signed_client(create_app(api.app.state.settings, api.app.state.engine)) as restarted:
         assert restarted.get(BASE).json()[0]["status"] == "failed"
         with patch("app.pipeline.chat.embed") as encoder:
             ask(restarted, url=OTHER)

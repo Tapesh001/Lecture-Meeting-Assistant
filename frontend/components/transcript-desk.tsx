@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch, apiRoot } from "@/lib/api";
+
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TranscriptPlayer } from "@/components/transcript-player";
@@ -23,7 +25,7 @@ function clock(seconds: number) {
 const languages: Record<string, string> = { auto: "Auto-detect", hi: "Hindi", en: "English", hinglish: "Hinglish" };
 
 export function TranscriptDesk({ id }: { id: string }) {
-  const base = "http://127.0.0.1:8000/api/lectures/" + encodeURIComponent(id);
+  const base = apiRoot() + "/lectures/" + encodeURIComponent(id);
   const [data, setData] = useState<Data | null>(null);
   const [epoch, refresh] = useState(0);
   const [error, setError] = useState("");
@@ -41,7 +43,7 @@ export function TranscriptDesk({ id }: { id: string }) {
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
-        const res = await fetch(base + "/transcript", { signal: controller.signal, cache: "no-store" });
+        const res = await apiFetch(base + "/transcript", { signal: controller.signal, cache: "no-store" });
         if (!res.ok) throw new Error(res.status === 404 ? "Lecture not found." : "Could not load the transcript.");
         const next: Data = await res.json();
         if (controller.signal.aborted) return;
@@ -60,7 +62,7 @@ export function TranscriptDesk({ id }: { id: string }) {
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const res = await fetch(base + "/transcript", { method, headers: { "Content-Type": "application/json" },
+      const res = await apiFetch(base + "/transcript", { method, headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload) });
       const result = await res.json();
       if (!res.ok) throw new Error(typeof result.detail === "string" ? result.detail : "Check your entry and try again.");

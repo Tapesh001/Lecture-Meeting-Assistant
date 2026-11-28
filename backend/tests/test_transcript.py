@@ -5,7 +5,7 @@ from threading import Thread
 from unittest.mock import Mock, patch
 
 import pytest
-from fastapi.testclient import TestClient
+from signed_client import OWNER, signed_client
 from google import genai
 from google.genai import types
 from pydantic import ValidationError
@@ -29,11 +29,11 @@ def client(tmp_path):
     settings = Settings(_env_file=None, upload_dir=tmp_path / "media", stt_model="local-test",
                         chunk_seconds=10, overlap_seconds=2)
     engine = open_database(tmp_path / "test.db")
-    with TestClient(create_app(settings, engine)) as browser:
+    with signed_client(create_app(settings, engine)) as browser:
         with Session(engine) as db:
             db.add(Job(id="job", digest="abc", source_path="input.mp4", audio_path="audio.wav", status="done"))
             for key in ("one", "two"):
-                db.add(Lecture(id=key, job_id="job", title=key, type="lecture", language="hinglish"))
+                db.add(Lecture(owner_id=OWNER, id=key, job_id="job", title=key, type="lecture", language="hinglish"))
             for n in range(2):
                 db.add(AudioChunk(job_id="job", number=n, path=f"{n}.wav", start_seconds=n * 8, end_seconds=n * 8 + 10))
             db.commit()
@@ -110,7 +110,7 @@ def test_interrupted_worker_can_resume(client):
     with Session(engine) as db:
         db.add(Transcript(lecture_id="one"))
         db.commit()
-    with TestClient(create_app(client.app.state.settings, engine)) as restarted:
+    with signed_client(create_app(client.app.state.settings, engine)) as restarted:
         assert restarted.get(ONE).json()["status"] == "failed"
         with patch("app.pipeline.transcribe.transcribe_chunk", return_value=[]):
             restarted.post(ONE)
