@@ -2,13 +2,14 @@ import hashlib
 import json
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, BackgroundTasks, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
+from app.routes.usage import limit_upload
 from app.models import Job, Lecture, Slide, SlideSource, new_id
 from app.pipeline.media import MediaError
 from app.pipeline.slides import IMAGE_FORMATS, has_video, process_slides, validate_deck
@@ -73,7 +74,7 @@ def from_video(lecture_id: str, request: Request, background: BackgroundTasks):
     return {"id": source_id}
 
 
-@router.post("/upload", status_code=202)
+@router.post("/upload", dependencies=[Depends(limit_upload)], status_code=202)
 async def upload(lecture_id: str, request: Request, background: BackgroundTasks, x_file_name: str = Header(max_length=3000)):
     settings, engine = request.app.state.settings, request.app.state.engine
     with Session(engine) as db:

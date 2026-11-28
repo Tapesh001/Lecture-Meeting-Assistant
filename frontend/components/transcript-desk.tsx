@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "./loading-state";
+
 import { apiFetch, apiRoot } from "@/lib/api";
 
 import { useEffect, useRef, useState } from "react";
@@ -78,7 +80,7 @@ export function TranscriptDesk({ id }: { id: string }) {
   }
   const alert = error && <p className="notice" role="alert">{error} <button type="button"
     onClick={() => { setDraft(null); refresh(n => n + 1); }}>Reload transcript</button></p>;
-  if (!data) return <section className="panel">{alert || <p role="status">Loading transcript…</p>}</section>;
+  if (!data) return <section className="panel">{alert || <LoadingState label="Loading transcript…"/>}</section>;
   const query = search.trim().toLocaleLowerCase();
   const visible = data.segments.map((line, index) => ({ line, index })).filter(({ line }) =>
     (line.text + " " + line.speaker).toLocaleLowerCase().includes(query));

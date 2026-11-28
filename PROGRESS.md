@@ -13,4 +13,4 @@
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy
+- [ ] F13 — Polish & Deploy (local polish and free deployment configuration implemented; public deployment pending hosting account access)

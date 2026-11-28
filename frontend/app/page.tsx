@@ -30,15 +30,15 @@ export default function Home() {
         <CaptureStory />
         <div className="panels workspace-tools">
           <HealthCard />
-          <section className="panel" aria-labelledby="guide-title">
+          {process.env.NEXT_PUBLIC_HOSTED_DEMO === "true" ? <section className="panel"><h2>Try the recording studio</h2><p>Use a short sample under 4 MiB. The free demo supports recording and playback. AI tools require a configured model.</p><a href="/new" className="footer-link">Open studio</a></section> : <section className="panel" aria-labelledby="guide-title">
             <div className="panel-heading"><span className="tile mint"><BookOpen size={22}/></span><h2 id="guide-title">Setup guide</h2></div>
             <div className="guide">{guide.map(([title, help, command]) => (
               <details key={title}><summary>{title}<ChevronDown size={16}/></summary><p>{help}</p><pre><code>{command}</code></pre></details>
             ))}</div>
-          </section>
+          </section>}
         </div>
       </main>
-      <footer className="shell"><span>LectureLens</span><a className="footer-link" href="/new#record">Open recording studio</a></footer>
+      <footer className="shell"><a href="/settings">Settings</a><a className="footer-link" href="/new#record">Open recording studio</a></footer>
     </>
   );
 }

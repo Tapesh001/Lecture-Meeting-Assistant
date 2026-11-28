@@ -1,5 +1,6 @@
 from google.genai import errors
 
+from app.metering import record_model_call
 from app.ai.client import AIError, create_client
 from app.config import Settings
 
@@ -11,6 +12,7 @@ def generate_fast_reply(prompt: str, settings: Settings) -> str:
 
     try:
         with create_client(settings) as client:
+            record_model_call()
             response = client.models.generate_content(model=model, contents=prompt)
             reply = (response.text or "").strip()
     except errors.APIError as exc:

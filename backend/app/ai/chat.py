@@ -4,6 +4,7 @@ import math
 from google.genai import errors, types
 from pydantic import BaseModel, Field
 
+from app.metering import record_model_call
 from app.ai.client import AIError, create_client, structured
 from app.ai.notes import Text
 
@@ -30,6 +31,7 @@ def embed(settings, texts):
     contents = [types.Content(parts=[types.Part.from_text(text=value)]) for value in texts]
     try:
         with create_client(settings, timeout_ms=120000) as client:
+            record_model_call()
             response = client.models.embed_content(model=model, contents=contents)
     except errors.APIError as exc:
         if exc.code == 429:

@@ -10,6 +10,7 @@ from sqlalchemy import text
 from starlette.concurrency import run_in_threadpool
 from sqlmodel import Session, select
 
+from app.routes.usage import limit_upload
 from app.models import Job, Lecture, UploadReceipt, YouTubeSource
 from app.pipeline.media import FORMATS, InvalidMedia, MediaError, process_media, validate_recording
 from app.routes.auth import current_account
@@ -59,7 +60,7 @@ def register_source(engine, digest: str, title: str, kind: str, language: str, o
         return UploadReceipt(lecture_id=lecture.id, job_id=job.id, reused=not schedule), keep_file, schedule
 
 
-@router.post("/api/uploads", status_code=202, response_model=UploadReceipt)
+@router.post("/api/uploads", dependencies=[Depends(limit_upload)], status_code=202, response_model=UploadReceipt)
 async def upload(request: Request, background: BackgroundTasks, x_file_name: str = Header(max_length=3000),
                  x_title: str = Header(default="", max_length=3000),
                  kind: Literal["lecture", "meeting"] = "lecture",

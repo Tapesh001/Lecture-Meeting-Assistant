@@ -2,6 +2,7 @@ from google import genai
 from google.genai import errors, types
 from pydantic import ValidationError
 
+from app.metering import record_model_call
 from app.config import Settings
 
 
@@ -28,6 +29,7 @@ def structured(settings, model, role, prompt, schema):
         raise AIError(f"Set {role} in the project .env and restart the backend.")
     try:
         with create_client(settings, timeout_ms=180000) as client:
+            record_model_call()
             response = client.models.generate_content(model=model.strip(), contents=prompt,
                 config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema))
     except errors.APIError as exc:

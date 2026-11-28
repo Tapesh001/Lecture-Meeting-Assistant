@@ -1,4 +1,5 @@
 export function apiRoot() {
+  if (process.env.NEXT_PUBLIC_HOSTED_DEMO === "true") return "/api";
   const host = typeof window !== "undefined" && window.location.hostname === "localhost" ? "localhost" : "127.0.0.1";
   return "http://" + host + ":8000/api";
 }

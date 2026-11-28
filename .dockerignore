@@ -1,0 +1,11 @@
+**
+!backend/
+!backend/app/
+!backend/app/**
+!backend/requirements.txt
+!frontend/
+!frontend/package.json
+!frontend/package-lock.json
+**/__pycache__/
+**/*.pyc
+**/.env*

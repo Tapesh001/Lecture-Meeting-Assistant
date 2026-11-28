@@ -58,7 +58,8 @@ def check_slides(page):
     expect(cards).to_have_count(2, timeout=18000)
     first = cards.first
     expect(first.locator(".katex")).to_be_visible()
-    assert first.locator("img").evaluate("img => img.complete && img.naturalWidth > 0")
+    first.locator("img").evaluate("img => img.decode()")
+    assert first.locator("img").evaluate("img => img.naturalWidth > 0")
     first.get_by_label("Recording time (seconds)").fill("3")
     first.get_by_role("button", name="Save time").click()
     first.get_by_role("button", name="Jump to 00:03").click()
@@ -360,6 +361,14 @@ def check(browser, port):
     expect(second).to_be_visible(timeout=15000)
     media = page.get_by_label("Recording playback")
     page.wait_for_function("document.querySelector('audio')?.readyState >= 1")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("ArrowRight")
+    assert media.evaluate("e => Math.abs(e.currentTime - Math.min(5, e.duration)) < .1")
+    page.keyboard.press("ArrowLeft")
+    page.keyboard.press("Space")
+    page.wait_for_function("!document.querySelector('audio').paused")
+    page.keyboard.press("Space")
+    assert media.evaluate("e => e.paused")
     second.click()
     expect(page.locator("li[aria-current=time]")).to_contain_text("Mixed language answer")
     assert 1.95 <= media.evaluate("e => e.currentTime") <= 2.05
@@ -399,6 +408,14 @@ def check(browser, port):
     page.once("dialog", lambda dialog: dialog.accept())
     card.get_by_role("button", name="Delete").click()
     expect(card).to_have_count(0)
+    page.get_by_role("link", name="Settings", exact=True).click()
+    page.get_by_label("Dark", exact=True).check()
+    page.reload()
+    expect(page.get_by_label("Dark", exact=True)).to_be_checked()
+    page.get_by_role("link", name="View account usage").click()
+    expect(page.get_by_text("Minutes processed", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="My library", exact=True).click()
     page.get_by_role("button", name="Sign out").click()
     expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
     assert not errors, errors
@@ -418,6 +435,9 @@ def check_youtube(browser, port):
           seekTo(seconds) { this.seconds = seconds; }
           getCurrentTime() { return this.seconds; }
           getDuration() { return 5; }
+          getPlayerState() { return this.playing ? 1 : 2; }
+          playVideo() { this.playing = true; document.body.dataset.playing = "yes"; }
+          pauseVideo() { this.playing = false; document.body.dataset.playing = "no"; }
           destroy() {}
         }};
         window.onYouTubeIframeAPIReady();
@@ -429,6 +449,11 @@ def check_youtube(browser, port):
     page.get_by_role("button", name="Generate transcript").click()
     page.get_by_role("button", name="00:02 Speaker 2 Mixed language answer").click()
     expect(page.locator("li[aria-current=time]")).to_contain_text("Mixed language answer")
+    page.evaluate("document.activeElement.blur()")
+    page.keyboard.press("Space")
+    expect(page.locator("body")).to_have_attribute("data-playing", "yes")
+    page.keyboard.press("Space")
+    expect(page.locator("body")).to_have_attribute("data-playing", "no")
     page.close()
 
 

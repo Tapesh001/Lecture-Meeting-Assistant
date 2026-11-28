@@ -17,7 +17,7 @@ export function HealthCard() {
     const controller = new AbortController();
     current.current = controller;
     setStatus("checking");
-    const timer = window.setTimeout(() => controller.abort(), 5000);
+    const timer = window.setTimeout(() => controller.abort(), process.env.NEXT_PUBLIC_HOSTED_DEMO === "true" ? 75000 : 5000);
     try {
       const res = await fetch("/health", { cache: "no-store", signal: controller.signal });
       if (!res.ok) throw new Error("Health request failed");
@@ -54,7 +54,7 @@ export function HealthCard() {
         <div><dt>Endpoint</dt><dd><code>GET /health</code></dd></div>
         <div><dt>Last checked</dt><dd>{checkedAt}</dd></div>
       </dl>
-      {status === "offline" && <p role="alert">Start FastAPI on port 8000, then check again.</p>}
+      {status === "offline" && <p role="alert">{process.env.NEXT_PUBLIC_HOSTED_DEMO === "true" ? "The free service may be waking up. Check again in a minute." : "Start FastAPI on port 8000, then check again."}</p>}
       <Button disabled={status === "checking"} onClick={check}><RefreshCw size={16} />Check connection</Button>
     </section>
   );

@@ -15,6 +15,7 @@ from app.models import (AudioChunk, ChatTurn, Job, Lecture, Notebook, PendingRem
                         SharedExport, StudySet, TranscribedChunk, Transcript, YouTubeSource)
 from app.pipeline.notes import cached
 from app.routes.auth import active_reads, current_account, access_lock
+from app.models import UsageTotals
 
 router = APIRouter(prefix="/api/library")
 cleanup_lock = Lock()
@@ -157,6 +158,10 @@ def remove(lecture_id: str, request: Request, confirm: bool = False, owner: str 
         db.delete(row)
         db.flush()
         if not db.exec(select(Lecture.id).where(Lecture.job_id == job.id)).first():
+            if job.status == "done" and job.duration_seconds:
+                totals = db.get(UsageTotals, owner) or UsageTotals(owner_id=owner)
+                totals.archived_seconds += job.duration_seconds
+                db.add(totals)
             if job.source_path:
                 folder = Path(job.source_path).parent
                 if len(folder.parts) != 1 or not folder.name.startswith("media-"):

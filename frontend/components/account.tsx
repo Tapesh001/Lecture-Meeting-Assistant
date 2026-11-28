@@ -2,12 +2,13 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { apiFetch, apiRoot } from "@/lib/api";
+import { LoadingState } from "./loading-state";
 import { Button } from "@/components/ui/button";
 
 function returnPath() {
   const dest = new URLSearchParams(location.search).get("next") || "/library";
   const url = new URL(dest, location.origin);
-  return url.origin === location.origin && ["/new", "/library", "/lectures/"].some(
+  return url.origin === location.origin && ["/new", "/usage", "/library", "/lectures/"].some(
     p => p.endsWith("/") ? url.pathname.startsWith(p) : url.pathname === p) ? url.pathname + url.search + url.hash : "/library";
 }
 
@@ -57,5 +58,5 @@ export function AccountGate({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, []);
   if (error) return <p role="alert">Could not reach the account service. <button onClick={() => location.reload()}>Retry</button></p>;
-  return ready ? children : <p role="status">Opening your workspace…</p>;
+  return ready ? children : <LoadingState label="Opening your workspace…"/>;
 }

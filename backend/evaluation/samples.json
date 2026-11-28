@@ -1,0 +1,58 @@
+[
+  {
+    "id": "forces",
+    "kind": "lecture",
+    "reference": "Friction opposes motion between two surfaces. A rough surface usually produces more friction than a smooth one.",
+    "points": [
+      "friction",
+      "motion",
+      "rough",
+      "smooth"
+    ]
+  },
+  {
+    "id": "circuits",
+    "kind": "lecture",
+    "reference": "Current is the flow of electric charge. A closed circuit allows current to flow. Opening the switch breaks the path.",
+    "points": [
+      "current",
+      "charge",
+      "closed circuit",
+      "switch"
+    ]
+  },
+  {
+    "id": "sorting",
+    "kind": "lecture",
+    "reference": "Merge sort divides a list into smaller lists, sorts each half, and merges the results. The merge step preserves the order of equal elements.",
+    "points": [
+      "merge",
+      "list",
+      "half",
+      "order"
+    ]
+  },
+  {
+    "id": "lab",
+    "kind": "meeting",
+    "reference": "We agreed to move the lab demonstration to Friday. Maya will book the projector. The room number is still an open question.",
+    "points": [
+      "friday",
+      "maya",
+      "projector",
+      "room"
+    ]
+  },
+  {
+    "id": "review",
+    "kind": "meeting",
+    "reference": "The team approved the new homepage. Ravi will test keyboard navigation by Monday. Priya will collect feedback after the release.",
+    "points": [
+      "ravi",
+      "keyboard",
+      "monday",
+      "priya",
+      "feedback"
+    ]
+  }
+]

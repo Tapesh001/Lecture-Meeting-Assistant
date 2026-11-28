@@ -2,13 +2,60 @@
 
 # LectureLens
 
-A student-built workspace for revisiting the moment a lecturer explained a concept or a team made a decision. The planned multimodal pipeline connects speech, slide visuals, and generated notes through timestamps.
+A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**Current milestone · F12 — Export & Share**
+**F13 · Polish & Deploy** · The local studio and free hosting configuration are available. Public launch awaits hosting account authorization.
+
+![Recording studio with its animated audio signal](docs/screenshots/studio.png)
+
+[App architecture](#app-architecture) · [Deploy the free demo](#deploy-the-free-demo) · [Evaluate five recordings](#evaluate-five-recordings) · [Full F13 source](docs/F13-source.md)
 
 Open the [local recording studio](http://127.0.0.1:3000/new#record) to record, pause, review, and upload a take. You can also drop a lecture or meeting file into the [upload page](http://127.0.0.1:3000/new). Capture and media processing run locally.
 
 [Quick start](#quick-start) · [Gemini setup](#try-your-fast-model) · [Offline tests](#verify-the-setup) · [Feature checklist](PROGRESS.md) · [Full specification](SPEC.md) · [F0 file-by-file source](docs/F0-source.md)
+
+## App architecture
+
+```mermaid
+flowchart LR
+    B[Browser and microphone] --> N[Next.js studio]
+    N -->|Hosted same-origin API proxy| A[FastAPI on Render]
+    B -->|Local development API| A
+    A --> M[FFmpeg media processing]
+    M --> F[Recording and audio files]
+    A --> D[(SQLite private library)]
+    A -->|When configured| G[Gemini models]
+    A --> P[Chromium PDF export]
+```
+
+![Library in dark mode with three sample recordings](docs/screenshots/library.png)
+
+Select **Settings** in the library to choose the device theme, light or dark. **Usage** shows minutes of distinct processed recordings, model calls and the current hourly upload count. Deleting a recording preserves its processed minutes. Model counters begin with F13 and count attempted generation and embedding calls. Cached responses, file transfers and SDK retries do not increment the counter. In the player, Space toggles playback and the arrow keys seek five seconds. Keyboard shortcuts leave form fields and native controls available for editing and navigation.
+
+## Deploy the free demo
+
+Use a personal Vercel Hobby account and a Render workspace without a payment method for this student demo. The blueprint provisions one Free web service. SQLite and uploads live on its temporary filesystem. A spin-down, restart or redeploy can erase accounts, recordings and share links. The local installation keeps its own persistent library. [Render Free](https://render.com/docs/free) · [Vercel Hobby](https://vercel.com/docs/plans/hobby)
+
+1. Import the GitHub repository as a Next.js project on Vercel Hobby. Choose **frontend** as the root directory. Use the project's stable production domain for the next step. [Vercel dashboard](https://vercel.com/new)
+2. Create a Render Blueprint from the same repository and branch `main`. Keep the `free` instance type and set `FRONTEND_ORIGIN` to the exact Vercel production origin, including `https://` and without a trailing slash. The Docker image includes FFmpeg, Chromium, fonts and KaTeX. The health path is `/health`. [Launch Render Blueprint](https://render.com/deploy?repo=https://github.com/Tapesh001/Lecture-Meeting-Assistant)
+3. In Vercel's Production environment set `NEXT_PUBLIC_HOSTED_DEMO=true` and `BACKEND_ORIGIN` to the assigned HTTPS Render origin. Deploy or redeploy the frontend. The browser sends credentials to its own origin through the API rewrite. Keep Gemini credentials off the frontend.
+4. Open the Vercel site, check **Backend connection**, sign up with a demo account, then upload a sample WAV from [the evaluation folder](backend/evaluation). A sleeping backend may take a minute to respond. The demo allows 4 MiB per file and ten upload attempts per account per rolling hour. Check playback, library, usage and sign-out before sharing the URL.
+5. Leave Gemini variables empty to keep external AI spending at zero. Recording, upload, playback and account tools run without a model key. Transcription and generated study material require a separately configured model with available quota.
+
+To run the same backend image locally, use `docker build -t lecturelens .` followed by `docker run --rm -p 127.0.0.1:8000:8000 lecturelens` with port 8000 available. The build context excludes private configuration, the database and recordings.
+
+**Verified locally** · 134 backend tests passed. The production frontend also completed signup, upload, playback, usage and logout through the hosted rewrite against a disposable HTTPS backend. The release Docker image processed a WAV with FFmpeg and exported a formula PDF with Chromium under a 512 MiB memory limit.
+
+## Evaluate five recordings
+
+The repository includes five original English speech-synthesis WAV files, reference transcripts and expected notes phrases across three lectures and two meetings. From `backend`, run:
+
+```powershell
+..\.venv\Scripts\python.exe -m scripts.evaluate
+..\.venv\Scripts\python.exe -m scripts.evaluate --predictions path\to\predictions.json
+```
+
+The first command validates the five audio fixtures offline. The second scores real saved predictions using transcript word error rate (lower is better) and notes key-phrase recall (higher is better). Supply one object per sample ID, for example `{"forces": {"transcript": "...", "notes": "..."}}`, along with the other four entries. Synonyms can lower phrase recall, so inspect missed concepts manually. For a separately authorized model evaluation, `--live` transcribes each WAV, generates notes and scores them. Live mode uses the configured provider quota.
 
 ## Export and share a recording’s study material
 

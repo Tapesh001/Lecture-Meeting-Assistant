@@ -2,7 +2,7 @@ from pathlib import Path
 
 from sqlmodel import create_engine
 
-from app.config import PROJECT_ROOT
+from app.config import PROJECT_ROOT, Settings
 
 
 def open_database(path: Path):
@@ -12,4 +12,4 @@ def open_database(path: Path):
     })
 
 
-engine = open_database(PROJECT_ROOT / "lecturelens.db")
+engine = open_database((PROJECT_ROOT / Settings().database_path).resolve())

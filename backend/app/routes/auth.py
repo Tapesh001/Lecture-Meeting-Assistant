@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models import Account, Lecture, LoginSession, SigningKey
+from app.metering import scope
 
 router = APIRouter(prefix="/api/auth")
 COOKIE = "lecturelens_session"
@@ -66,7 +67,8 @@ def start_session(db, account, request, response):
                        request.app.state.signing_key, algorithm="HS256")
     db.commit()
     response.set_cookie(COOKIE, token, max_age=LIFETIME, path="/api", httponly=True,
-                        secure=request.url.scheme == "https", samesite="strict")
+                        secure=request.url.scheme == "https" or bool(request.app.state.settings.frontend_origin),
+                        samesite="strict")
     return {"email": account.email}
 
 
@@ -105,6 +107,9 @@ def current_account(request: Request):
         if not session or session.owner_id != claims["sub"] or session.expires <= int(time.time()):
             raise HTTPException(401, "Your session ended. Sign in again.")
         request.state.session_id = session.id
+        ctx = scope.get()
+        if ctx:
+            ctx.owner = session.owner_id
         return session.owner_id
 
 

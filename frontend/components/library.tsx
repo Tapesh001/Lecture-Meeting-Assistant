@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "./loading-state";
+
 import { useEffect, useState } from "react";
 import { AudioLines, FolderOpen, Star } from "lucide-react";
 import { apiFetch, apiRoot } from "@/lib/api";
@@ -81,7 +83,7 @@ export function Library() {
   }
   return <>
     <header className="mast"><a href="/" className="brand"><span className="logo"><AudioLines/></span>LectureLens</a>
-      <button onClick={signOut}>Sign out</button></header>
+      <nav className="utility-links"><a href="/settings">Settings</a><a href="/usage">Usage</a><button onClick={signOut}>Sign out</button></nav></header>
     <div className="library-head"><h1>My library</h1><a className="new-recording" href="/new">New recording</a></div>
     <div className="library-filters"><label>Search recordings<input type="search" placeholder="Title, transcript or notes"
       value={query} onChange={e => search(e.target.value)}/></label>
@@ -92,7 +94,7 @@ export function Library() {
       <button aria-pressed={favourites} onClick={() => favourite(!favourites)}><Star size={17}/> Favourites</button>
     </div>
     {error && <p role="alert">{error} <button onClick={() => refresh(n => n + 1)}>Retry</button></p>}
-    {!data && !error && <p role="status">Loading recordings…</p>}
+    {!data && !error && <LoadingState label="Loading recordings…"/>}
     {data && !data.lectures.length && <p className="panel">{query || subject || favourites ? "No matching recordings." : "Your library is empty. Add your first recording to get started."}</p>}
     <div className="library-grid">{data?.lectures.map(item => <RecordingCard key={item.id} item={item}
       subjects={data.subjects} refresh={() => refresh(n => n + 1)}/>)}</div>

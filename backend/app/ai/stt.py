@@ -7,6 +7,7 @@ from typing import Literal
 from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
+from app.metering import record_model_call
 from app.ai.client import AIError, create_client
 from app.config import Settings
 
@@ -74,6 +75,7 @@ def transcribe_chunk(settings: Settings, source: Path | str, language: Language,
                 part.video_metadata = types.VideoMetadata(start_offset=f"{clip[0]:.3f}s",
                                                          end_offset=f"{clip[1]:.3f}s")
                 prompt += f" The source clip starts at {clip[0]} seconds, which is timestamp zero in your answer."
+        record_model_call()
         response = client.models.generate_content(
             model=model, contents=[part, prompt],
             config=types.GenerateContentConfig(response_mime_type="application/json",

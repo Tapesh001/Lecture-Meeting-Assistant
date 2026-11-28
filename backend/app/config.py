@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     slide_interval_seconds: int = Field(default=30, gt=0)
     overlap_seconds: int = Field(default=5, ge=0)
     upload_dir: Path = PROJECT_ROOT / "uploads"
+    database_path: Path = PROJECT_ROOT / "lecturelens.db"
+    frontend_origin: str = ""
+    uploads_per_hour: int = Field(default=30, ge=1)
 
     @model_validator(mode="after")
     def validate_media_settings(self):

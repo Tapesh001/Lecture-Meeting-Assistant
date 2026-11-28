@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
+from app.routes.usage import limit_upload
 from app.ai.client import AIError
 from app.ai.youtube import describe_youtube
 from app.models import Job, UploadReceipt, YouTubeSource
@@ -72,7 +73,7 @@ def process_link(engine, settings, job_id: str):
         db.commit()
 
 
-@router.post("/api/youtube", response_model=UploadReceipt, status_code=202)
+@router.post("/api/youtube", dependencies=[Depends(limit_upload)], response_model=UploadReceipt, status_code=202)
 def submit_link(body: LinkInput, request: Request, background: BackgroundTasks, owner: str = Depends(current_account)):
     try:
         url = canonical_video_url(body.url)

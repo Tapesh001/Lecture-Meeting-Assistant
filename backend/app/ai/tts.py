@@ -4,6 +4,7 @@ import io
 import wave
 from typing import Literal, get_args
 
+from app.metering import record_model_call
 from app.ai.client import AIError, create_client
 
 Voice = Literal["Kore", "Puck", "Aoede", "Charon"]
@@ -16,6 +17,7 @@ def synthesize(settings, text: str, voice: Voice) -> bytes:
         raise AIError("Set TTS_MODEL in the project .env and restart the backend.")
     try:
         with create_client(settings, timeout_ms=180000) as client:
+            record_model_call()
             result = client.interactions.create(
                 model=model, store=False,
                 input=[{"type": "user_input", "content": [{"type": "text", "text": text}]}],

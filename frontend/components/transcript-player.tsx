@@ -6,6 +6,9 @@ type Player = {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getDuration(): number;
+  getPlayerState(): number;
+  playVideo(): void;
+  pauseVideo(): void;
   destroy(): void;
 };
 type YouTube = { Player: new (node: HTMLElement, options: {
@@ -51,8 +54,37 @@ type Props = {
 export function TranscriptPlayer({ base, youtube, video, seek, onTime, onDuration }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const native = useRef<HTMLMediaElement | null>(null);
+  const embedded = useRef<Player | null>(null);
   const [audioOnly, setAudioOnly] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (![" ", "ArrowLeft", "ArrowRight"].includes(event.key) || event.defaultPrevented ||
+          event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      if (event.target instanceof Element && event.target.closest(
+        'input,textarea,select,button,a,summary,[contenteditable]:not([contenteditable=false]),audio,video,[role=tab]')) return;
+      const media = native.current;
+      const player = embedded.current;
+      if (!media && !player) return;
+      event.preventDefault();
+      if (event.key === " ") {
+        if (event.repeat) return;
+        if (media) {
+          if (media.paused) void media.play().catch(() => setError("Use the playback controls to start the recording."));
+          else media.pause();
+        } else if (player?.getPlayerState() === 1) player.pauseVideo();
+        else player?.playVideo();
+      } else {
+        const now = media?.currentTime ?? player?.getCurrentTime() ?? 0;
+        const duration = media?.duration ?? player?.getDuration() ?? 0;
+        if (Number.isFinite(duration) && duration > 0)
+          seek.current?.(Math.max(0, Math.min(duration, now + (event.key === "ArrowRight" ? 5 : -5))));
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [seek]);
 
   useEffect(() => {
     if (!youtube || !host.current) {
@@ -73,6 +105,7 @@ export function TranscriptPlayer({ base, youtube, video, seek, onTime, onDuratio
         events: {
           onReady() {
             if (disposed || !player) return;
+            embedded.current = player;
             seek.current = seconds => player?.seekTo(seconds, true);
             const tick = () => {
               const now = player?.getCurrentTime();
@@ -86,10 +119,11 @@ export function TranscriptPlayer({ base, youtube, video, seek, onTime, onDuratio
         },
       });
     }).catch(failed);
-    return () => { disposed = true; clearInterval(timer); seek.current = null; player?.destroy(); };
+    return () => { disposed = true; embedded.current = null; clearInterval(timer); seek.current = null; player?.destroy(); };
   }, [youtube, seek, onTime, onDuration]);
 
-  if (youtube) return <>
+  const hint = <small className="player-hint">Space to play or pause · ← / → to skip 5 seconds</small>;
+  if (youtube) return <>{hint}
     <div className="transcript-video embed" ref={host}/>
     {error && <p role="status">{error}</p>}
     <a className="source-link" target="_blank" rel="noreferrer" href={youtube}>Open source on YouTube ↗</a>
@@ -100,7 +134,7 @@ export function TranscriptPlayer({ base, youtube, video, seek, onTime, onDuratio
     onTimeUpdate: () => onTime(native.current?.currentTime || 0),
     onSeeked: () => onTime(native.current?.currentTime || 0),
   };
-  return <>
+  return <>{hint}
     {video && !audioOnly
       ? <video {...shared} className="transcript-video" playsInline src={base + "/media?video=true"}
           onLoadedMetadata={event => { if (!event.currentTarget.videoWidth) setAudioOnly(true); }}

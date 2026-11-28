@@ -48,6 +48,18 @@ class LoginSession(SQLModel, table=True):
     expires: int
 
 
+class UsageTotals(SQLModel, table=True):
+    owner_id: str = Field(primary_key=True, foreign_key="account.id")
+    api_calls: int = 0
+    archived_seconds: float = 0
+
+
+class UploadAttempt(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    owner_id: str = Field(index=True)
+    at: int = Field(index=True)
+
+
 class SigningKey(SQLModel, table=True):
     id: int = Field(primary_key=True)
     secret: str
