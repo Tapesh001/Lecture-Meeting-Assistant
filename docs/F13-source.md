@@ -3494,7 +3494,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: FRONTEND_ORIGIN
-        sync: false
+        value: https://lecturelens-studio.vercel.app
       - key: MAX_UPLOAD_MB
         value: "4"
       - key: UPLOADS_PER_HOUR
