@@ -13,4 +13,4 @@
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy (local checks passed, Render Free API live, Vercel frontend pending)
+- [ ] F13 — Polish & Deploy (Vercel Hobby and Render Free live, production account and upload checks pending Render Blueprint sync)

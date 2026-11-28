@@ -94,7 +94,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy (local checks passed, Render Free API live, Vercel frontend pending)
+- [ ] F13 — Polish & Deploy (Vercel Hobby and Render Free live, production account and upload checks pending Render Blueprint sync)
 `````
 
 ## lecturelens/README.md
@@ -106,7 +106,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · The [Render API health check](https://lecturelens-api-g0ej.onrender.com/health) is live. The Vercel frontend is awaiting publication.
+**F13 · Polish & Deploy** · [Open LectureLens](https://lecturelens-studio.vercel.app) · [API health](https://lecturelens-studio.vercel.app/health). The studio runs on Vercel Hobby and Render Free. The production homepage, mobile layout, themes and backend connection have been verified.
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 
