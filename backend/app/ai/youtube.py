@@ -1,3 +1,4 @@
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 
 from app.metering import record_model_call
@@ -12,8 +13,18 @@ class VideoCheck(BaseModel):
 
 def describe_youtube(url: str, settings: Settings) -> str:
     model = settings.fast_model.strip()
-    if not model:
-        raise AIError("Set FAST_MODEL to a video-capable model in your project .env.")
+    if not model or not settings.gemini_api_key.get_secret_value().strip():
+        # YouTube publishes titles for embeddable videos through its public oEmbed API.
+        try:
+            result = httpx.get("https://www.youtube.com/oembed", params={"url": url, "format": "json"}, timeout=12)
+            result.raise_for_status()
+            metadata = result.json()
+        except (httpx.HTTPError, ValueError):
+            raise AIError("YouTube could not provide this video's public details. Check the link and embedding permissions.") from None
+        title = metadata.get("title") if isinstance(metadata, dict) else None
+        if not isinstance(title, str) or not title.strip():
+            raise AIError("YouTube returned no title for this video.")
+        return title.strip()[:240]
     prompt = (
         'Inspect this video and return only JSON: {"available":true,"label":"a short descriptive title"}. '
         'If its contents are inaccessible, return {"available":false,"label":""}. '

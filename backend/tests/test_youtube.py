@@ -89,9 +89,22 @@ def test_missing_config(client, setting):
         settings.fast_model = ""
     else:
         settings.gemini_api_key = SecretStr("")
-    result = client.post("/api/youtube", json={"url": URL}).json()
-    error = client.get("/api/jobs/" + result["job_id"]).json()["error"]
-    assert setting.upper() in error and "upload your own recording" in error
+    with patch("app.ai.youtube.httpx.get") as fetch, patch("app.ai.youtube.create_client") as model:
+        fetch.return_value.json.return_value = {"title": "Public video title"}
+        result = client.post("/api/youtube", json={"url": URL}).json()
+        job = client.get("/api/jobs/" + result["job_id"]).json()
+        assert job["status"] == "done" and job["youtube"]["label"] == "Public video title"
+        assert fetch.call_args.kwargs["params"] == {"url": URL, "format": "json"}
+        model.assert_not_called()
+
+
+def test_missing_public_title(client):
+    client.app.state.settings.gemini_api_key = SecretStr("")
+    with patch("app.ai.youtube.httpx.get") as fetch:
+        fetch.return_value.json.return_value = {}
+        result = client.post("/api/youtube", json={"url": URL}).json()
+    job = client.get("/api/jobs/" + result["job_id"]).json()
+    assert job["status"] == "failed" and "no title" in job["error"]
 
 
 @pytest.mark.parametrize("reply", ["", "Video unavailable", '{"available":false,"label":""}'])
@@ -130,7 +143,7 @@ def test_installed_sdk_video_request_over_loopback():
             sdk = genai.Client(api_key="local-test", http_options=types.HttpOptions(
                 base_url=f"http://127.0.0.1:{server.server_port}"))
             with patch("app.ai.youtube.create_client", return_value=sdk):
-                assert describe_youtube(URL, Settings(_env_file=None, fast_model="test-model")) == "Fourier series"
+                assert describe_youtube(URL, Settings(_env_file=None, fast_model="test-model", gemini_api_key="loopback-only")) == "Fourier series"
         finally:
             server.shutdown()
             worker.join()

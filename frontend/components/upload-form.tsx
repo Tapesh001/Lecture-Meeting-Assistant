@@ -203,7 +203,7 @@ export function UploadForm() {
         <label>Public YouTube link<input type="text" inputMode="url" required maxLength={2048}
           value={url} disabled={busy} onChange={e => setUrl(e.target.value)}
           placeholder="https://www.youtube.com/watch?v=…" aria-describedby="link-help"/></label>
-        <p id="link-help" className="format-note">Gemini reads the public video directly and suggests a label. This uses your Gemini API quota.</p>
+        <p id="link-help" className="format-note">Add a public, embeddable video to your library. Import works without an AI key. AI transcription needs a configured Gemini model.</p>
       </> : source === "record" ? <>
         <LiveRecorder disabled={busy || !options} maxBytes={options?.max_bytes || 0}
           onActive={setCapturing} onReady={clip => { setTake(clip); selectFile(clip); }} />

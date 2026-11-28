@@ -24,7 +24,8 @@ export default function Home() {
             <h1><span>Recording</span><em>studio.</em></h1>
             <p>Capture a lecture as it happens, or bring a recording of your own.</p>
             <div className="hero-actions"><a href="/new#record" className="new-recording">Record live</a>
-              <a href="/new" className="secondary-action">Upload a recording</a></div>
+              <a href="/new" className="secondary-action">Upload a recording</a>
+              <a href="/new#youtube" className="secondary-action">Add YouTube link</a></div>
           </div>
         </div>
         <CaptureStory />

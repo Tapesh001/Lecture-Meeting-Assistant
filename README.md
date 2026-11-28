@@ -150,12 +150,11 @@ YouTube uses its embedded player. When it reports a duration, the backend transc
 
 ### Add a public YouTube video
 
-1. Set `GEMINI_API_KEY` and `FAST_MODEL` in the root `.env`. Choose a model available to your account that supports video input through the Gemini Interactions API. Restart FastAPI for settings changes to take effect.
-2. Open the [YouTube input](http://127.0.0.1:3000/new#youtube), paste a public video link, and optionally enter your own lecture title. Watch links, short share links, Shorts, live-video links, and embeds all resolve to a single video ID.
-3. Choose **Add YouTube video**. LectureLens sends the canonical URL as video input to Gemini. When processing succeeds, the status panel shows a suggested label and a link to the source. File upload and microphone processing continue to run locally.
-4. If Gemini cannot read the video or your account lacks access or quota, choose **Upload my own recording**. Resubmitting a failed link retries the job. Resubmitting a successful link reuses the result, including after a refresh.
+1. Choose **Add YouTube link** on the homepage, sign in, and paste a public embeddable video URL into **Public YouTube link**. [Open the live form](https://lecturelens-studio.vercel.app/new#youtube)
+2. Select **Add YouTube video**. With no Gemini key, the backend asks YouTube's oEmbed API for the video's published title. Open the source from the result or revisit the recording in your library.
+3. For AI transcription and notes, set `GEMINI_API_KEY`, `STT_MODEL` and `LLM_MODEL` in the private project environment. Setting `FAST_MODEL` also enables the existing Gemini video check. Restart the backend after changing these settings.
 
-**Local API** · `POST /api/youtube` accepts a JSON object with `url` and optional `title`, `kind`, and `language`. Poll the returned job ID at `GET /api/jobs/{job_id}`. A linked job includes its canonical URL and, on success, a Gemini-generated label. SQLite stores these alongside the lecture and job metadata. [Google’s public YouTube input guide](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [Complete F3 source changes](docs/F3-source.md)
+**Local API** · `POST /api/youtube` accepts a JSON object with `url` and optional `title`, `kind`, and `language`. Poll the returned job ID at `GET /api/jobs/{job_id}`. A linked job includes its canonical URL and, on success, the published title or a Gemini-generated label. SQLite stores these alongside the lecture and job metadata. [Google’s public YouTube input guide](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [Complete F3 source changes](docs/F3-source.md)
 
 ### Record live
 

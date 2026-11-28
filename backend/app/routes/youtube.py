@@ -60,7 +60,7 @@ def process_link(engine, settings, job_id: str):
         link = db.get(YouTubeSource, job_id)
         if not job or not link or job.status != "queued":
             return
-        job.status, job.step, job.percent = "processing", "Checking video with Gemini", 25
+        job.status, job.step, job.percent = "processing", "Checking YouTube video", 25
         db.commit()
         try:
             link.label = describe_youtube(link.url, settings)
