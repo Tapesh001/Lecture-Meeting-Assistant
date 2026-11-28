@@ -94,7 +94,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 - [x] F10 — Translation
 - [x] F11 — Library & Accounts
 - [x] F12 — Export & Share
-- [ ] F13 — Polish & Deploy (local polish and free deployment configuration implemented; public deployment pending hosting account access)
+- [ ] F13 — Polish & Deploy (local checks passed, Render Free API live, Vercel frontend pending)
 `````
 
 ## lecturelens/README.md
@@ -106,7 +106,7 @@ CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port \"${
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · The local studio and free hosting configuration are available. Public launch awaits hosting account authorization.
+**F13 · Polish & Deploy** · The [Render API health check](https://lecturelens-api-g0ej.onrender.com/health) is live. The Vercel frontend is awaiting publication.
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 
@@ -3499,4 +3499,22 @@ services:
         value: "4"
       - key: UPLOADS_PER_HOUR
         value: "10"
+`````
+
+## lecturelens/frontend/vercel.json
+
+`````json
+{
+  "framework": "nextjs",
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_HOSTED_DEMO": "true",
+      "BACKEND_ORIGIN": "https://lecturelens-api-g0ej.onrender.com"
+    }
+  },
+  "env": {
+    "NEXT_PUBLIC_HOSTED_DEMO": "true",
+    "BACKEND_ORIGIN": "https://lecturelens-api-g0ej.onrender.com"
+  }
+}
 `````

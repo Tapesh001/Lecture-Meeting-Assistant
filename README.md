@@ -4,7 +4,7 @@
 
 A recording studio for lectures and meetings. Capture a class, find a passage by timestamp, and turn speech and slides into editable notes, flashcards and quizzes.
 
-**F13 · Polish & Deploy** · The local studio and free hosting configuration are available. Public launch awaits hosting account authorization.
+**F13 · Polish & Deploy** · The [Render API health check](https://lecturelens-api-g0ej.onrender.com/health) is live. The Vercel frontend is awaiting publication.
 
 ![Recording studio with its animated audio signal](docs/screenshots/studio.png)
 

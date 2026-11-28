@@ -1,0 +1,13 @@
+{
+  "framework": "nextjs",
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_HOSTED_DEMO": "true",
+      "BACKEND_ORIGIN": "https://lecturelens-api-g0ej.onrender.com"
+    }
+  },
+  "env": {
+    "NEXT_PUBLIC_HOSTED_DEMO": "true",
+    "BACKEND_ORIGIN": "https://lecturelens-api-g0ej.onrender.com"
+  }
+}
